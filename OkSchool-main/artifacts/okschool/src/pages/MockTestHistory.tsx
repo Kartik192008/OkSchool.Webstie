@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/lib/supabase";
 import { API_BASE } from "@/lib/api";
 
-interface HistoryItem {
+interface AdminHistoryItem {
   id: number;
   title: string;
   score: number;
@@ -15,13 +15,29 @@ interface HistoryItem {
   unattempted: number;
   timeTaken: number;
   createdAt: string;
-  isUserGenerated?: number;
+  isUserGenerated: number;
+  mockTestId: number;
+}
+
+interface MyHistoryItem {
+  id: number;
+  title: string;
+  score: number;
+  maxScore: number;
+  correct: number;
+  incorrect: number;
+  unattempted: number;
+  timeTaken: number;
+  createdAt: string;
+  isUserGenerated: number;
   mockTestId: number;
 }
 
 export function MockTestHistory() {
-  const [history, setHistory] = useState<HistoryItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [adminHistory, setAdminHistory] = useState<AdminHistoryItem[]>([]);
+  const [myHistory, setMyHistory] = useState<MyHistoryItem[]>([]);
+  const [adminLoading, setAdminLoading] = useState(true);
+  const [myLoading, setMyLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"admin" | "my">("admin");
 
   const getUserId = async (): Promise<string | null> => {
@@ -34,32 +50,35 @@ export function MockTestHistory() {
   };
 
   useEffect(() => {
-    const fetchHistory = async () => {
+    const fetchHistories = async () => {
       const userId = await getUserId();
       if (!userId) {
-        setLoading(false);
+        setAdminLoading(false);
+        setMyLoading(false);
         return;
       }
       try {
-        const res = await fetch(`${API_BASE}/api/mock-test/history/${encodeURIComponent(userId)}`);
-        if (res.ok) {
-          const data = await res.json();
-          setHistory(data);
+        // Fetch admin tests (isUserGenerated = 0)
+        const adminRes = await fetch(`${API_BASE}/api/mock-test/admin-history/${encodeURIComponent(userId)}`);
+        if (adminRes.ok) {
+          const adminData = await adminRes.json();
+          setAdminHistory(adminData);
+        }
+        // Fetch user's own generated tests (isUserGenerated = 1)
+        const myRes = await fetch(`${API_BASE}/api/mock-test/history/${encodeURIComponent(userId)}`);
+        if (myRes.ok) {
+          const myData = await myRes.json();
+          setMyHistory(myData);
         }
       } catch {
         // ignore
       } finally {
-        setLoading(false);
+        setAdminLoading(false);
+        setMyLoading(false);
       }
     };
-    fetchHistory();
+    fetchHistories();
   }, []);
-
-  const filteredHistory = history.filter(item =>
-    activeTab === "admin" ? (item.isUserGenerated === 0 || item.isUserGenerated === null) : item.isUserGenerated === 1
-  );
-
-  const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}m ${secs}s`;
@@ -98,58 +117,115 @@ export function MockTestHistory() {
         </div>
       </div>
 
-      {loading ? (
-        <div className="space-y-4">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="bg-card border border-card-border rounded-xl p-5 animate-pulse h-24" />
-          ))}
-        </div>
-      ) : filteredHistory.length === 0 ? (
-        <div className="text-center py-16">
-          <FileText className="h-14 w-14 text-muted-foreground/40 mx-auto mb-4" />
-          <h3 className="font-serif text-xl font-medium text-foreground mb-1">
-            {activeTab === "admin" ? "No official tests taken yet" : "No custom tests taken yet"}
-          </h3>
-          <p className="text-muted-foreground text-sm mb-4">
-            {activeTab === "admin"
-              ? "Start an official mock test to see your results here."
-              : "Attempt one of your own mock tests from the Generate tab to see history."}
-          </p>
-          <Link href="/mock-tests"><Button>Browse Mock Tests</Button></Link>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {filteredHistory.map((item) => (
-            <Link key={item.id} href={`/mock-test/results/${item.id}`} className="block">
-              <div className="bg-card border border-card-border rounded-xl p-5 hover:shadow-md transition-shadow cursor-pointer">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-semibold text-lg">{item.title}</h3>
-                      {item.isUserGenerated === 1 && (
-                        <Badge variant="secondary" className="text-xs">
-                          <User className="h-3 w-3 mr-1" /> Custom
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
-                      <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {formatDate(item.createdAt)}</span>
-                      <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {formatTime(item.timeTaken)}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="text-right">
-                      <div className="text-xl font-bold">{item.score}<span className="text-sm text-muted-foreground">/{item.maxScore}</span></div>
-                      <div className="text-xs text-muted-foreground">
-                        {item.correct} correct, {item.incorrect} incorrect, {item.unattempted} unattempted
+      {activeTab === "admin" ? (
+        <div>
+          {adminLoading ? (
+            <div className="space-y-4">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="bg-card border border-card-border rounded-xl p-5 animate-pulse h-24" />
+              ))}
+            </div>
+          ) : adminHistory.length === 0 ? (
+            <div className="text-center py-16">
+              <FileText className="h-14 w-14 text-muted-foreground/40 mx-auto mb-4" />
+              <h3 className="font-serif text-xl font-medium text-foreground mb-1">
+                No official tests taken yet
+              </h3>
+              <p className="text-muted-foreground text-sm mb-4">
+                Start an official mock test to see your results here.
+              </p>
+              <Link href="/mock-tests"><Button>Browse Mock Tests</Button></Link>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {adminHistory.map((item) => (
+                <Link key={item.id} href={`/mock-test/results/${item.id}`} className="block">
+                  <div className="bg-card border border-card-border rounded-xl p-5 hover:shadow-md transition-shadow cursor-pointer">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h3 className="font-semibold text-lg">{item.title}</h3>
+                          {item.isUserGenerated === 1 && (
+                            <Badge variant="secondary" className="text-xs">
+                              <User className="h-3 w-3 mr-1" /> Custom
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
+                          <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {formatDate(item.createdAt)}</span>
+                          <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {formatTime(item.timeTaken)}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="text-right">
+                          <div className="text-xl font-bold">{item.score}<span className="text-sm text-muted-foreground">/{item.maxScore}</span></div>
+                          <div className="text-xs text-muted-foreground">
+                            {item.correct} correct, {item.incorrect} incorrect, {item.unattempted} unattempted
+                          </div>
+                        </div>
+                        <Trophy className={`${item.score >= item.maxScore * 0.7 ? "text-yellow-500" : item.score >= item.maxScore * 0.4 ? "text-gray-400" : "text-red-400"} h-8 w-8`} />
                       </div>
                     </div>
-                    <Trophy className={`${item.score >= item.maxScore * 0.7 ? "text-yellow-500" : item.score >= item.maxScore * 0.4 ? "text-gray-400" : "text-red-400"} h-8 w-8`} />
                   </div>
-                </div>
-              </div>
-            </Link>
-          ))}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div>
+          {myLoading ? (
+            <div className="space-y-4">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="bg-card border border-card-border rounded-xl p-5 animate-pulse h-24" />
+              ))}
+            </div>
+          ) : myHistory.length === 0 ? (
+            <div className="text-center py-16">
+              <FileText className="h-14 w-14 text-muted-foreground/40 mx-auto mb-4" />
+              <h3 className="font-serif text-xl font-medium text-foreground mb-1">
+                No custom tests taken yet
+              </h3>
+              <p className="text-muted-foreground text-sm mb-4">
+                Attempt one of your own mock tests from the Generate tab to see history.
+              </p>
+              <Link href="/mock-tests"><Button>Browse Mock Tests</Button></Link>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {myHistory.map((item) => (
+                <Link key={item.id} href={`/mock-test/results/${item.id}`} className="block">
+                  <div className="bg-card border border-card-border rounded-xl p-5 hover:shadow-md transition-shadow cursor-pointer">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h3 className="font-semibold text-lg">{item.title}</h3>
+                          {item.isUserGenerated === 1 && (
+                            <Badge variant="secondary" className="text-xs">
+                              <User className="h-3 w-3 mr-1" /> Custom
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
+                          <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {formatDate(item.createdAt)}</span>
+                          <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {formatTime(item.timeTaken)}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="text-right">
+                          <div className="text-xl font-bold">{item.score}<span className="text-sm text-muted-foreground">/{item.maxScore}</span></div>
+                          <div className="text-xs text-muted-foreground">
+                            {item.correct} correct, {item.incorrect} incorrect, {item.unattempted} unattempted
+                          </div>
+                        </div>
+                        <Trophy className={`${item.score >= item.maxScore * 0.7 ? "text-yellow-500" : item.score >= item.maxScore * 0.4 ? "text-gray-400" : "text-red-400"} h-8 w-8`} />
+                      </div>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

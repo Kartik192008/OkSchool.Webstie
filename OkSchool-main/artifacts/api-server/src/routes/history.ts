@@ -39,6 +39,41 @@ router.get("/mock-test/history/:userId", requireAuth, async (req, res): Promise<
   }
 });
 
+router.get("/mock-test/admin-history/:userId", requireAuth, async (req, res): Promise<void> => {
+  try {
+    const userId = String(req.params.userId);
+    if (req.user?.id !== userId) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+    const results = await db
+      .select({
+        id: mockTestResultsTable.id,
+        mockTestId: mockTestResultsTable.mockTestId,
+        title: mockTestsTable.title,
+        score: mockTestResultsTable.score,
+        maxScore: mockTestResultsTable.maxScore,
+        correct: mockTestResultsTable.correct,
+        incorrect: mockTestResultsTable.incorrect,
+        unattempted: mockTestResultsTable.unattempted,
+        timeTaken: mockTestResultsTable.timeTaken,
+        createdAt: mockTestResultsTable.createdAt,
+        isUserGenerated: mockTestsTable.isUserGenerated,
+      })
+      .from(mockTestResultsTable)
+      .leftJoin(mockTestsTable, eq(mockTestResultsTable.mockTestId, mockTestsTable.id))
+      .where(eq(mockTestResultsTable.userId, userId))
+      .where(eq(mockTestsTable.isUserGenerated, 0))
+      .orderBy(desc(mockTestResultsTable.createdAt))
+      .limit(50);
+
+    res.json(results);
+  } catch (err) {
+    console.error("Failed to fetch admin mock test history:", err);
+    res.status(500).json({ error: "Failed to fetch history" });
+  }
+});
+
 router.get("/payments/history/:userId", requireAuth, async (req, res): Promise<void> => {
   try {
     const userId = String(req.params.userId);
