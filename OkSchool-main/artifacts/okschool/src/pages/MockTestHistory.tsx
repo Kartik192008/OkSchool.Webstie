@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { Clock, Trophy, FileText, Calendar, Shield, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
 import { API_BASE } from "@/lib/api";
 
@@ -79,6 +80,8 @@ export function MockTestHistory() {
     };
     fetchHistories();
   }, []);
+
+  const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}m ${secs}s`;
