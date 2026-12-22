@@ -545,8 +545,8 @@ export function GenerateMock() {
                 ) : (
                   myAttempts.map((a) => (
                     <tr key={a.id} className="hover:bg-muted/30">
-                      <td className="px-4 py-3">
-                        <Link href={`/mock-test/results/${a.id}`} className="font-medium text-foreground hover:text-primary">{a.title || `Mock #${a.mockTestId}`}</Link>
+<td className="px-4 py-3">
+                          <span className="font-medium text-foreground">{a.title || `Mock #${a.mockTestId}`}</span>
                       </td>
                       <td className="px-4 py-3">
                         <span className="font-medium">{a.score}</span>

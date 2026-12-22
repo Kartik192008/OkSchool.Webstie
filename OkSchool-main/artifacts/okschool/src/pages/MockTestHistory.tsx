@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { Link } from "wouter";
 import { Clock, Trophy, FileText, Calendar, Shield, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -142,8 +141,7 @@ export function MockTestHistory() {
           ) : (
             <div className="space-y-4">
               {adminHistory.map((item) => (
-                <Link key={item.id} href={`/mock-test/results/${item.id}`} className="block">
-                  <div className="bg-card border border-card-border rounded-xl p-5 hover:shadow-md transition-shadow cursor-pointer">
+                <div key={item.id} className="bg-card border border-card-border rounded-xl p-5 hover:shadow-md transition-shadow">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
@@ -170,8 +168,7 @@ export function MockTestHistory() {
                       </div>
                     </div>
                   </div>
-                </Link>
-              ))}
+                ))}
             </div>
           )}
         </div>
@@ -197,8 +194,7 @@ export function MockTestHistory() {
           ) : (
             <div className="space-y-4">
               {myHistory.map((item) => (
-                <Link key={item.id} href={`/mock-test/results/${item.id}`} className="block">
-                  <div className="bg-card border border-card-border rounded-xl p-5 hover:shadow-md transition-shadow cursor-pointer">
+                <div key={item.id} className="bg-card border border-card-border rounded-xl p-5 hover:shadow-md transition-shadow">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
@@ -225,8 +221,7 @@ export function MockTestHistory() {
                       </div>
                     </div>
                   </div>
-                </Link>
-              ))}
+                ))}
             </div>
           )}
         </div>
