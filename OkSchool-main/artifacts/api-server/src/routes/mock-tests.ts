@@ -59,8 +59,8 @@ router.post("/mock-tests/user", requireAuth, async (req, res): Promise<void> => 
 
     const [test] = await db.insert(mockTestsTable).values({
       ...testData,
-      userId,
-      isUserGenerated: 1,
+      userId: userId || null, // Official tests should not have a userId
+      isUserGenerated: userId ? 1 : 0, // Only mark as user-generated if userId is provided
       questionCount: 0,
     }).returning();
 

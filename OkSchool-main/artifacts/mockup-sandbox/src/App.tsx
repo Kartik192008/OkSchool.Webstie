@@ -1,8 +1,8 @@
 import { useEffect, useState, type ComponentType } from "react";
+import { useParams } from "react-router-dom";
+import { useMockTestMetadata } from "./hooks/useMockTestMetadata";
 
 import { modules as discoveredModules } from "./.generated/mockup-components";
-
-type ModuleMap = Record<string, () => Promise<Record<string, unknown>>>;
 
 function _resolveComponent(
   mod: Record<string, unknown>,
@@ -24,7 +24,7 @@ function PreviewRenderer({
   modules,
 }: {
   componentPath: string;
-  modules: ModuleMap;
+  modules: Record<string, () => Promise<Record<string, unknown>>>;
 }) {
   const [Component, setComponent] = useState<ComponentType | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -88,7 +88,7 @@ function PreviewRenderer({
 }
 
 function getBasePath(): string {
-  return import.meta.env.BASE_URL.replace(/\/$/, "");
+  return import.meta.env.BASE_URL.replace(/\$/, "");
 }
 
 function getPreviewExamplePath(): string {
@@ -107,10 +107,11 @@ function Gallery() {
           This server renders individual components for the workspace canvas.
         </p>
         <p className="text-sm text-gray-400">
-          Access component previews at{" "}
-          <code className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">
-            {getPreviewExamplePath()}
-          </code>
+          Access component previews at {
+            <code className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">
+              {getPreviewExamplePath()}
+            </code>
+          }
         </p>
       </div>
     </div>
@@ -120,15 +121,17 @@ function Gallery() {
 function getPreviewPath(): string | null {
   const basePath = getBasePath();
   const { pathname } = window.location;
-  const local =
-    basePath && pathname.startsWith(basePath)
-      ? pathname.slice(basePath.length) || "/"
-      : pathname;
+  const local = basePath && pathname.startsWith(basePath)
+    ? pathname.slice(basePath.length) || "/"
+    : pathname;
   const match = local.match(/^\/preview\/(.+)$/);
   return match ? match[1] : null;
 }
 
 function App() {
+  const { id } = useParams<{ id: string }>();
+  const { mockTestData, loading, error } = useMockTestMetadata();
+
   const previewPath = getPreviewPath();
 
   if (previewPath) {
@@ -137,6 +140,23 @@ function App() {
         componentPath={previewPath}
         modules={discoveredModules}
       />
+    );
+  }
+
+  if (loading) {
+    return <div>Loading mock test...</div>;
+  }
+
+  if (error) {
+    return <div>Error: {error}</div>;
+  }
+
+  if (id) {
+    return (
+      <div>
+        <h1>{mockTestData?.title || 'Mock Test: Untitled'}</h1>
+        <p>{mockTestData?.description || 'Description not available.'}</p>
+      </div>
     );
   }
 
