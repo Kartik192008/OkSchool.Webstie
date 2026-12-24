@@ -1,8 +1,6 @@
 import { useState, useEffect } from "react";
-import { Link } from "wouter";
-import { Clock, Trophy, FileText, Calendar, User } from "lucide-react";
+import { Clock, Trophy, Calendar, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
 import { API_BASE } from "@/lib/api";
 
@@ -77,16 +75,9 @@ export function MockTestHistory() {
           ))}
         </div>
       ) : history.length === 0 ? (
-        <div className="text-center py-16">
-          <FileText className="h-14 w-14 text-muted-foreground/40 mx-auto mb-4" />
-          <h3 className="font-serif text-xl font-medium text-foreground mb-1">No tests taken yet</h3>
-          <p className="text-muted-foreground text-sm mb-4">
-            Start a mock test to see your results here.
-          </p>
-          <Link href="/mock-tests">
-            <Button>Browse Mock Tests</Button>
-          </Link>
-        </div>
+        <p className="text-center text-muted-foreground py-16">
+          No tests taken yet. Start a mock test to see your results here.
+        </p>
       ) : (
         <div className="space-y-4">
           {history.map((item) => (
