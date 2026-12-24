@@ -45,7 +45,7 @@ export function MockTestResults({ test, questionStates, timeTaken }: MockTestRes
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-5xl">
+    <div className="container mx-auto px-4 py-8">
       {/* Score Summary */}
       <div className="bg-card border border-card-border rounded-xl p-8 mb-6">
         <h1 className="font-serif text-3xl font-bold mb-6">Test Results</h1>

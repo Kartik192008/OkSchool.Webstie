@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,38 @@ export function Login() {
   const [loading, setLoading] = useState(false);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+
+  const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const homePath = basePath || "/";
+
+  // After a Google sign-in/sign-up the app returns to /login. Supabase swaps
+  // the OAuth code for a session on page load, so once that session lands we
+  // should send the user to the dashboard (home) instead of leaving them here
+  // staring at the "Sign in with Google" button. This catches both a session
+  // that was already present on mount and one created by the OAuth callback.
+  useEffect(() => {
+    let done = false;
+
+    const redirectIfSignedIn = async () => {
+      if (done) return;
+      const { data } = await supabase.auth.getSession();
+      if (data.session && !done) {
+        done = true;
+        setLocation(homePath);
+      }
+    };
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN") {
+        done = true;
+        setLocation(homePath);
+      }
+    });
+
+    redirectIfSignedIn();
+
+    return () => sub?.subscription?.unsubscribe?.();
+  }, [homePath, setLocation]);
 
   const handleGoogleSignIn = async () => {
     setLoading(true);

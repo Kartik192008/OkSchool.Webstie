@@ -60,7 +60,7 @@ export function QuizEngine() {
   // Start screen
   if (!started) {
     return (
-      <div className="container mx-auto px-4 py-12 max-w-lg text-center">
+      <div className="container mx-auto px-4 py-12 text-center">
         <div className="bg-card border border-card-border rounded-2xl p-8">
           <Trophy className="h-12 w-12 text-primary mx-auto mb-4" />
           <h1 className="font-serif text-3xl font-bold mb-2">{test.title}</h1>
@@ -94,7 +94,7 @@ export function QuizEngine() {
     const pct = total ? Math.round((correct / total) * 100) : 0;
 
     return (
-      <div className="container mx-auto px-4 py-12 max-w-2xl" data-testid="score-summary">
+      <div className="container mx-auto px-4 py-12" data-testid="score-summary">
         <div className="bg-card border border-card-border rounded-2xl p-8 text-center mb-6">
           <Trophy className="h-14 w-14 text-primary mx-auto mb-4" />
           <h1 className="font-serif text-4xl font-bold mb-1">{pct}%</h1>
@@ -144,7 +144,7 @@ export function QuizEngine() {
   ];
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-2xl">
+    <div className="container mx-auto px-4 py-8">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <span className="text-sm font-medium text-muted-foreground">Question {current + 1} of {questions.length}</span>

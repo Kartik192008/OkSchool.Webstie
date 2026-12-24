@@ -45,7 +45,7 @@ export function MockTestResultView() {
   if (isLoading) {
     return (
       <div className="container mx-auto px-4 py-10">
-        <div className="animate-pulse space-y-4 max-w-3xl mx-auto">
+        <div className="animate-pulse space-y-4 mx-auto">
           <div className="h-8 bg-muted rounded w-1/3" />
           <div className="h-64 bg-muted rounded" />
         </div>
@@ -91,7 +91,7 @@ export function MockTestResultView() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-5xl">
+    <div className="container mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
         <Link href="/generate-mock">
           <Button variant="outline" size="sm" asChild>

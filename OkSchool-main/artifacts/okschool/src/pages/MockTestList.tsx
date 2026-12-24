@@ -68,8 +68,8 @@ export function MockTestList() {
   const isLoading = activeTab === "admin" ? adminLoading : userLoading;
 
   return (
-    <div className="container mx-auto px-4 py-10 max-h-[calc(100dvh-160px)] overflow-y-auto">
-      <div className="max-w-4xl mx-auto">
+    <div className="container px-4 py-10 max-h-[calc(100dvh-160px)] overflow-y-auto">
+      <div className="w-full">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="font-serif text-3xl font-bold mb-2">Mock Tests</h1>
@@ -136,7 +136,7 @@ export function MockTestList() {
                 <p className="text-muted-foreground mb-6">
                   {tests.filter((t) => t.section === selectedSection).length} test{tests.filter((t) => t.section === selectedSection).length !== 1 ? "s" : ""} available
                 </p>
-                <div className="grid md:grid-cols-2 gap-6 max-h-[calc(100dvh-260px)] overflow-y-auto pr-2">
+                <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6 max-h-[calc(100dvh-260px)] overflow-y-auto pr-2">
                   {tests
                     .filter((t) => t.section === selectedSection)
                     .map((test) => (
@@ -178,7 +178,7 @@ export function MockTestList() {
                 </div>
               </div>
             ) : (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[calc(100dvh-240px)] overflow-y-auto pr-2">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 max-h-[calc(100dvh-240px)] overflow-y-auto pr-2">
                 {Object.keys(
                   tests.reduce<Record<string, typeof tests>>((acc, test) => {
                     const section = test.section || "General";

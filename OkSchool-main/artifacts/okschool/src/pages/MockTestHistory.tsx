@@ -67,7 +67,7 @@ export function MockTestHistory() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-5xl">
+    <div className="container mx-auto px-4 py-8">
       <h1 className="font-serif text-3xl font-bold mb-6">Mock Test History</h1>
 
       {loading ? (

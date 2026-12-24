@@ -277,8 +277,8 @@ export function MockTestExam() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-10">
-        <div className="animate-pulse space-y-4 max-w-3xl mx-auto">
+      <div className="container px-4 py-10">
+        <div className="animate-pulse space-y-4">
           <div className="h-8 bg-muted rounded w-1/3" />
           <div className="h-64 bg-muted rounded" />
         </div>
@@ -353,7 +353,7 @@ export function MockTestExam() {
       </header>
 
       {/* Main Content */}
-      <div className="container mx-auto px-4 py-6">
+      <div className="container px-4 py-6">
         <div className="grid lg:grid-cols-3 gap-6">
           {/* Question Panel */}
             <div className="lg:col-span-2">

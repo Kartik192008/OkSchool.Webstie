@@ -2,7 +2,7 @@ import { Link } from "wouter";
 
 export function RefundCancellation() {
   return (
-    <div className="container mx-auto px-4 py-10 max-w-4xl">
+    <div className="container mx-auto px-4 py-10">
       <div className="bg-card border border-card-border rounded-xl p-8 md:p-12">
         <h1 className="font-serif text-3xl md:text-4xl font-bold text-foreground mb-2">
           Cancellation & Refund Policy

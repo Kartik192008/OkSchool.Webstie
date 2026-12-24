@@ -261,4 +261,13 @@
 
 @media screen {
   .print-only { display: none !important; }
+
+  /* Make the site span the full viewport width instead of the narrow,
+     center-capped column Tailwind's `container` utility produces.
+     Pages already add their own horizontal padding (px-4), so the
+     container just needs to fill the width. */
+  .container {
+    width: 100%;
+    max-width: none;
+  }
 }

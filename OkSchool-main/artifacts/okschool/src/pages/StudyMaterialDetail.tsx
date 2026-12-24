@@ -303,7 +303,7 @@ export function StudyMaterialDetail() {
   if (isLoading) {
     return (
       <div className="container mx-auto px-4 py-10">
-        <div className="animate-pulse space-y-4 max-w-4xl mx-auto">
+        <div className="animate-pulse space-y-4 mx-auto">
           <div className="h-8 bg-muted rounded w-1/3" />
           <div className="h-96 bg-muted rounded" />
         </div>
@@ -324,7 +324,7 @@ export function StudyMaterialDetail() {
   const hasWord = !!doc.wordFileUrl;
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-5xl">
+    <div className="container mx-auto px-4 py-8">
       <Link href="/" data-testid="link-back">
         <button className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
           <ArrowLeft className="h-4 w-4" /> Back
@@ -468,7 +468,7 @@ export function StudyMaterialDetail() {
              </div>
 
              <Dialog open={showWordModal} onOpenChange={setShowWordModal}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="sm:max-w-md" onClose={() => setShowWordModal(false)}>
                   <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                       <Lock className="h-5 w-5" />
@@ -498,7 +498,7 @@ export function StudyMaterialDetail() {
               </Dialog>
 
               <Dialog open={showSuccessModal} onOpenChange={setShowSuccessModal}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="sm:max-w-md" onClose={() => setShowSuccessModal(false)}>
                   <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                       <CheckCircle className="h-5 w-5 text-green-600" />
