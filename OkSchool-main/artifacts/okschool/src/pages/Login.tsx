@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
@@ -72,7 +71,7 @@ export function Login() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-2 mb-3">
-            <BookOpen className="h-7 w-7 text-primary" />
+            <img src="/logo.png" alt="OkSchool" className="h-7 w-7" />
             <span className="font-serif font-bold text-2xl text-foreground">OkSchool</span>
           </div>
           <p className="text-muted-foreground text-sm">Free knowledge for every student.</p>

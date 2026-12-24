@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useLocation, Link } from "wouter";
 import {
   LayoutDashboard, FileText, ShoppingCart, BarChart2,
-  Search, Eye, Download, Plus, Trash2, BookOpen, LogOut, ClipboardList,
+  Search, Eye, Download, Plus, Trash2, LogOut, ClipboardList,
   Edit2, Save, X, AlertCircle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -653,8 +653,8 @@ export function AdminDashboard() {
       {/* Sidebar */}
       <aside className="w-56 shrink-0 bg-sidebar text-sidebar-foreground flex flex-col">
         <div className="flex items-center gap-2 px-5 h-14 border-b border-sidebar-border shrink-0">
-          <BookOpen className="h-5 w-5 text-sidebar-primary" />
-          <span className="font-serif font-bold text-base">OkSchool Admin</span>
+          <img src="/logo.png" alt="OkSchool" className="h-5 w-5" />
+          <span className="font-serif font-bold text-base">Bucket Channel</span>
         </div>
         <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {NAV.map(({ id, label, icon: Icon }) => (

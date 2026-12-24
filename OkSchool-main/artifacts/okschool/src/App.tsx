@@ -162,7 +162,7 @@ function App() {
       const currentPath = window.location.pathname;
       const isAdmin = session?.user?.email === 'kartik1911k@gmail.com';
 
-      // The admin panel is opened only from the "Admin Panel" menu item.
+      // The Bucket Channel is opened only from the "Bucket Channel" menu item.
       // Never redirect here: auto-sending the admin to /admin on load or on
       // login hijacked every page (home, mock tests, documents) for the
       // admin account. Only non-admins are pushed away from /admin.

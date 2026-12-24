@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "wouter";
-import { Download, ArrowLeft, FileText, Lock, BookOpen, X, CreditCard, CheckCircle, ExternalLink } from "lucide-react";
+import { Download, ArrowLeft, FileText, Lock, X, CreditCard, CheckCircle, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
@@ -355,7 +355,7 @@ export function StudyMaterialDetail() {
               {pdfLoading && (
                 <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80">
                   <div className="text-center text-muted-foreground">
-                    <BookOpen className="h-16 w-16 mx-auto mb-3 text-muted-foreground/30 animate-pulse" />
+                    <img src="/logo.png" alt="OkSchool" className="h-16 w-16 mx-auto mb-3 animate-pulse" />
                     <p className="text-sm">Loading preview...</p>
                   </div>
                 </div>
