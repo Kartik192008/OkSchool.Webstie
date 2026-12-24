@@ -19,7 +19,6 @@ import { AdminDashboard } from "./pages/AdminDashboard";
 import { StudyMaterialDetail } from "./pages/StudyMaterialDetail";
 import { MockTestList } from "./pages/MockTestList";
 import { MockTestExam } from "./pages/MockTestExam";
-import { MockTestHistory } from "./pages/MockTestHistory";
 import { MockTestResultView } from "./pages/MockTestResultView";
 import { PurchaseHistory } from "./pages/PurchaseHistory";
 import { AmazonStore } from "./pages/AmazonStore";
@@ -81,9 +80,6 @@ function Router() {
       </Route>
       <Route path="/mock-tests">
         <ProtectedRoute><PublicLayout><MockTestList /></PublicLayout></ProtectedRoute>
-      </Route>
-      <Route path="/mock-test-history">
-        <ProtectedRoute><PublicLayout><MockTestHistory /></PublicLayout></ProtectedRoute>
       </Route>
       <Route path="/purchase-history">
         <ProtectedRoute><PublicLayout><PurchaseHistory /></PublicLayout></ProtectedRoute>

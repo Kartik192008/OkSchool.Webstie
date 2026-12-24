@@ -98,10 +98,7 @@ export function Navbar() {
                 <Link href="/generate-mock" className="text-lg font-medium hover:text-primary transition-colors">Generate Mock</Link>
                 <Link href="/amazon-store" className="text-lg font-medium hover:text-primary transition-colors">Amazon Store</Link>
                 {isAuthenticated && (
-                  <>
-                    <Link href="/mock-test-history" className="text-lg font-medium hover:text-primary transition-colors">Mock Test History</Link>
-                    <Link href="/purchase-history" className="text-lg font-medium hover:text-primary transition-colors">Purchase History</Link>
-                  </>
+                  <Link href="/purchase-history" className="text-lg font-medium hover:text-primary transition-colors">Purchase History</Link>
                 )}
                 {isAdmin && <Link href="/admin" className="text-lg font-medium hover:text-primary transition-colors">Bucket Channel</Link>}
                 {isAuthenticated && (
@@ -156,10 +153,7 @@ export function Navbar() {
                     <div className="py-1.5">
                       <SettingsItem href="/my-mocks">My Mocks</SettingsItem>
                       {isAuthenticated && (
-                        <>
-                          <SettingsItem href="/mock-test-history">Mock Test History</SettingsItem>
-                          <SettingsItem href="/purchase-history">Purchase History</SettingsItem>
-                        </>
+                        <SettingsItem href="/purchase-history">Purchase History</SettingsItem>
                       )}
                       {isAdmin && <SettingsItem href="/admin">Bucket Channel</SettingsItem>}
                     </div>
