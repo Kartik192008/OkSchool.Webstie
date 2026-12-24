@@ -39,39 +39,25 @@ export const useMockTestMetadata = () => {
     // Inject metadata into the page
     const title = mockTestData.title || 'Mock Test';
     const description = mockTestData.description || '';
-    const keywords = mockTestData.subject + ' ' + mockTestData.section;
+    const keywords = `${mockTestData.subject} ${mockTestData.section}`;
 
-    // Set meta tags
+    // Upsert a <meta> tag (create if missing, otherwise update its content)
+    const setMeta = (attr: string, key: string, value: string) => {
+      let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', value);
+    };
+
+    setMeta('name', 'description', description || keywords);
+    setMeta('name', 'keywords', keywords);
+    setMeta('property', 'og:title', title);
+    setMeta('property', 'og:description', description || keywords);
+
     document.title = title;
-
-    const metaDescription = description ?
-      `<meta name="description" content="${description}" />`:
-      `<meta name="description" content="${keywords}" />`;
-
-    const metaKeywords = keywords ?
-      `<meta name="keywords" content="${keywords}" />`:
-      `<meta name="keywords" content="" />`;
-
-    const metaOgTitle = title ?
-      `<meta property="og:title" content="${title}" />`:
-      `<meta property="og:title" content="Mock Test" />`;
-
-    const metaOgDescription = description ?
-      `<meta property="og:description" content="${description}" />`:
-      `<meta property="og:description" content="${keywords}" />`;
-
-    document.querySelector('head')?.appendChild(document.createElement('meta').setAttribute('name', 'description').setAttribute('content', description || keywords));
-    document.querySelector('head')?.appendChild(document.createElement('meta').setAttribute('name', 'keywords', keywords));
-
-    document.querySelector('head')?.appendChild(document.createElement('meta').setAttribute('property', 'og:title', title));
-    document.querySelector('head')?.appendChild(document.createElement('meta').setAttribute('property', 'og:description', description || keywords));
-
-    // Ensure the title and description are set
-    if (!document.querySelector('title')) {
-      const titleElement = document.createElement('title');
-      titleElement.textContent = title;
-      document.head?.appendChild(titleElement);
-    }
   }, [mockTestData]);
 
   return { mockTestData, loading, error };

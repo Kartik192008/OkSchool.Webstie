@@ -180,7 +180,7 @@ export function MockTestList() {
             ) : (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 max-h-[calc(100dvh-240px)] overflow-y-auto pr-2">
                 {Object.keys(
-                  tests.reduce<Record<string, typeof tests>>((acc, test) => {
+                  tests.reduce<Record<string, (typeof tests)[number][]>>((acc, test) => {
                     const section = test.section || "General";
                     if (!acc[section]) acc[section] = [];
                     acc[section].push(test);

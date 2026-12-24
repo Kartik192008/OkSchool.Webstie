@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { requireAuth } from "../lib/auth";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { db, mockTestResultsTable, mockTestsTable, paymentsTable, documentsTable, questionsTable } from "@workspace/db";
 
 const router: IRouter = Router();
@@ -62,8 +62,7 @@ router.get("/mock-test/admin-history/:userId", requireAuth, async (req, res): Pr
       })
       .from(mockTestResultsTable)
       .leftJoin(mockTestsTable, eq(mockTestResultsTable.mockTestId, mockTestsTable.id))
-      .where(eq(mockTestResultsTable.userId, userId))
-      .where(eq(mockTestsTable.isUserGenerated, 0))
+      .where(and(eq(mockTestResultsTable.userId, userId), eq(mockTestsTable.isUserGenerated, 0)))
       .orderBy(desc(mockTestResultsTable.createdAt))
       .limit(50);
 

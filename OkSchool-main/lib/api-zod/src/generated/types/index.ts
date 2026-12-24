@@ -10,6 +10,7 @@ export * from './adminStats';
 export * from './amazonProduct';
 export * from './amazonProductInput';
 export * from './amazonProductPatch';
+export * from './category';
 export * from './document';
 export * from './documentInput';
 export * from './documentPatch';

@@ -7,6 +7,7 @@ import searchRouter from "./search"
 import visitsRouter from "./visits"
 import paymentsRouter from "./payments"
 import historyRouter from "./history"
+import categoriesRouter from "./categories"
 import prerenderRouter from "./prerender"
 
 const router: IRouter = Router()
@@ -19,6 +20,7 @@ router.use(searchRouter)
 router.use(visitsRouter)
 router.use(paymentsRouter)
 router.use(historyRouter)
+router.use(categoriesRouter)
 router.use(prerenderRouter)
 router.use(require('./reference-notes'))
 

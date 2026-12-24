@@ -3,13 +3,15 @@ import { useLocation, Link } from "wouter";
 import {
   LayoutDashboard, FileText, ShoppingCart, BarChart2,
   Search, Eye, Download, Plus, Trash2, LogOut, ClipboardList,
-  Edit2, Save, X, AlertCircle
+  Edit2, Save, X, AlertCircle, Tags
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import {
   useGetAdminStats, useListDocuments, useListAmazonProducts, useListMockTests,
@@ -20,8 +22,9 @@ import {
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { API_BASE } from "@/lib/api";
 
-type AdminTab = "overview" | "documents" | "materials" | "mock-tests" | "searches";
+type AdminTab = "overview" | "documents" | "materials" | "mock-tests" | "searches" | "categories";
 
 const NAV = [
   { id: "overview" as AdminTab, label: "Overview", icon: LayoutDashboard },
@@ -29,8 +32,17 @@ const NAV = [
   { id: "materials" as AdminTab, label: "Materials", icon: ShoppingCart },
   { id: "mock-tests" as AdminTab, label: "Mock Tests", icon: ClipboardList },
   { id: "searches" as AdminTab, label: "Searches", icon: Search },
+  { id: "categories" as AdminTab, label: "Categories", icon: Tags },
 ];
 
+interface CategoryRow {
+  id: string;
+  label: string;
+  createdAt?: string;
+}
+
+// Fallback used only if the categories API is unavailable; keeps the
+// Documents dropdown and Overview labels working in the meantime.
 const CATEGORY_LABELS: Record<string, string> = {
   "notes": "Notes",
   "investigatory-projects": "Investigatory Projects",
@@ -39,6 +51,18 @@ const CATEGORY_LABELS: Record<string, string> = {
   "practical-files-class-12": "Practical Files Class 12",
   "materials": "Materials",
 };
+
+function slugify(label: string): string {
+  return label
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function categoryLabel(id: string, categories: CategoryRow[] | null): string {
+  return categories?.find((c) => c.id === id)?.label ?? CATEGORY_LABELS[id] ?? id;
+}
 
 export function AdminDashboard() {
   const [, setLocation] = useLocation();
@@ -82,6 +106,96 @@ export function AdminDashboard() {
   const updateDoc = useUpdateDocument();
   const updateProduct = useUpdateAmazonProduct();
   const updateMockTest = useUpdateMockTest();
+
+  // Categories (managed in the Categories tab, drive the home tabs + this dropdown)
+  const [categories, setCategories] = useState<CategoryRow[] | null>(null);
+  const [categoryBusy, setCategoryBusy] = useState(false);
+  const [newCategoryLabel, setNewCategoryLabel] = useState("");
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const [deleteCategory, setDeleteCategory] = useState<CategoryRow | null>(null);
+
+  const loadCategories = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/categories`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data: CategoryRow[] = await res.json();
+      setCategories(data);
+    } catch (error) {
+      console.error("Error loading categories:", error);
+    }
+  };
+
+  const loadCategoriesOnAuth = async () => {
+    const { data } = await supabase.auth.getSession();
+    if (data?.session?.user.email === ADMIN_EMAIL) loadCategories();
+  };
+
+  useEffect(() => {
+    loadCategoriesOnAuth();
+  }, []);
+
+  const newCategoryId = newCategoryLabel ? slugify(newCategoryLabel) : "";
+
+  const handleCreateCategory = async () => {
+    const label = newCategoryLabel.trim();
+    if (!label || !newCategoryId) return;
+    setCategoryBusy(true);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      const res = await fetch(`${API_BASE}/api/categories`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token ?? ""}` },
+        body: JSON.stringify({ id: newCategoryId, label }),
+      });
+      if (res.status === 409) {
+        toast({ title: "Category already exists", description: `The id "${newCategoryId}" is taken. Rename it and try again.`, variant: "destructive" });
+        setCategoryBusy(false);
+        return;
+      }
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({ error: "Failed to create category" }));
+        throw new Error(body.error || `HTTP ${res.status}`);
+      }
+      toast({ title: "Category created" });
+      setNewCategoryLabel("");
+      setCategoryDialogOpen(false);
+      await loadCategories();
+    } catch (error: any) {
+      toast({ title: "Error creating category", description: error.message, variant: "destructive" });
+    } finally {
+      setCategoryBusy(false);
+    }
+  };
+
+  const handleDeleteCategory = async () => {
+    if (!deleteCategory) return;
+    setCategoryBusy(true);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      const res = await fetch(`${API_BASE}/api/categories/${encodeURIComponent(deleteCategory.id)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token ?? ""}` },
+      });
+      if (res.status === 409) {
+        const body = await res.json().catch(() => ({ error: "Cannot delete this category" }));
+        throw new Error(body.error);
+      }
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({ error: "Failed to delete category" }));
+        throw new Error(body.error || `HTTP ${res.status}`);
+      }
+      toast({ title: "Category deleted" });
+      setDeleteCategory(null);
+      await loadCategories();
+      qc.invalidateQueries({ queryKey: getGetAdminStatsQueryKey() });
+    } catch (error: any) {
+      toast({ title: "Error deleting category", description: error.message, variant: "destructive" });
+    } finally {
+      setCategoryBusy(false);
+    }
+  };
 
   // Edit form state
   const [editDocId, setEditDocId] = useState<number | null>(null);
@@ -730,7 +844,7 @@ export function AdminDashboard() {
                 <div className="flex flex-wrap gap-2">
                   {stats?.sectionCounts?.map(({ category, count }) => (
                     <span key={category} className="bg-muted text-foreground text-xs px-3 py-1.5 rounded-full font-medium">
-                      {CATEGORY_LABELS[category] ?? category} &bull; {count} {category === "materials" ? "items" : "docs"}
+                      {categoryLabel(category, categories)} &bull; {count} {category === "materials" ? "items" : "docs"}
                     </span>
                   ))}
                 </div>
@@ -760,7 +874,7 @@ export function AdminDashboard() {
                   <div>
                     <Label htmlFor="doc-cat">Category</Label>
                     <select id="doc-cat" value={docForm.category} onChange={(e) => setDocForm((f) => ({ ...f, category: e.target.value }))} className="mt-1 w-full border border-input rounded-md px-3 py-2 text-sm bg-background" data-testid="select-doc-category">
-                      {Object.entries(CATEGORY_LABELS).filter(([k]) => k !== "materials").map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                      {(categories ?? Object.entries(CATEGORY_LABELS).filter(([k]) => k !== "materials").map(([k, v]) => ({ id: k, label: v }))).filter((c) => c.id !== "materials").map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                     </select>
                   </div>
                   <div>
@@ -1355,6 +1469,119 @@ export function AdminDashboard() {
               </div>
             </div>
           )}
+
+          {/* Categories */}
+          {activeTab === "categories" && (
+            <div>
+              <div className="flex items-center justify-between mb-6">
+                <h1 className="font-serif text-2xl font-bold">Categories</h1>
+                <Button onClick={loadCategories} variant="outline" size="sm">Refresh</Button>
+              </div>
+              <p className="text-sm text-muted-foreground mb-4">
+                Categories drive the tabs on the home page and the dropdown in the Documents tab. A category with documents cannot be deleted.
+              </p>
+
+              {/* Add category */}
+              <div className="bg-card border border-card-border rounded-xl p-6 mb-6">
+                <h2 className="font-semibold mb-4 flex items-center gap-2"><Plus className="h-4 w-4" /> Add Category</h2>
+                <Dialog open={categoryDialogOpen} onOpenChange={(open) => { setCategoryDialogOpen(open); if (!open) setNewCategoryLabel(""); }}>
+                  <DialogTrigger asChild>
+                    <Button type="button" variant="secondary" data-testid="button-add-category">Add Category</Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Create a new category</DialogTitle>
+                      <DialogDescription>A short label is used on the site; the id is generated from it.</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="cat-label">Label *</Label>
+                        <Input
+                          id="cat-label"
+                          placeholder="e.g. Sample Papers 2024"
+                          value={newCategoryLabel}
+                          onChange={(e) => setNewCategoryLabel(e.target.value)}
+                          className="mt-1"
+                          data-testid="input-category-label"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="cat-id">Category ID</Label>
+                        <Input
+                          id="cat-id"
+                          value={newCategoryId || "auto-generated from the label"}
+                          disabled
+                          className="mt-1 bg-muted/40"
+                          data-testid="input-category-id"
+                        />
+                        <p className="text-xs text-muted-foreground mt-1">Used as the document category key. Read-only so tabs and dropdowns stay consistent.</p>
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button type="button" variant="outline" onClick={() => setNewCategoryLabel("")}>Cancel</Button>
+                      <Button onClick={handleCreateCategory} disabled={!newCategoryId || categoryBusy} data-testid="button-create-category">
+                        {categoryBusy ? "Creating..." : "Create Category"}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              {/* Categories table */}
+              <div className="bg-card border border-card-border rounded-xl overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted text-muted-foreground">
+                    <tr>
+                      <th className="text-left px-4 py-3">Label</th>
+                      <th className="text-left px-4 py-3 hidden sm:table-cell">ID</th>
+                      <th className="px-4 py-3" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {(categories ?? []).map((c) => (
+                      <tr key={c.id} className="hover:bg-muted/40 transition-colors" data-testid={`row-category-${c.id}`}>
+                        <td className="px-4 py-3 font-medium text-foreground">{c.label}</td>
+                        <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell font-mono text-xs">{c.id}</td>
+                        <td className="px-4 py-3">
+                          <button
+                            onClick={() => setDeleteCategory(c)}
+                            className="text-muted-foreground hover:text-destructive transition-colors"
+                            data-testid={`button-delete-category-${c.id}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {(categories ?? []).length === 0 && (
+                      <tr><td colSpan={3} className="px-4 py-8 text-center text-muted-foreground">No categories yet.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Delete category confirmation */}
+          <AlertDialog open={!!deleteCategory} onOpenChange={(open) => { if (!open) setDeleteCategory(null); }}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete "{deleteCategory?.label}"?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This removes the category from the home tabs and the Documents dropdown. Documents using it must be moved or deleted first.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => setDeleteCategory(null)}>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={(e) => { e.preventDefault(); handleDeleteCategory(); }}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  {categoryBusy ? "Deleting..." : "Delete"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </main>
     </div>

@@ -675,3 +675,80 @@ export const GetUserVisitsResponseItem = zod.object({
 export const GetUserVisitsResponse = zod.array(GetUserVisitsResponseItem)
 
 
+/**
+ * @summary List all categories
+ */
+export const ListCategoriesResponseItem = zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+export const ListCategoriesResponse = zod.array(ListCategoriesResponseItem)
+
+
+/**
+ * @summary Create a new category
+ */
+export const CreateCategoryBody = zod.object({
+  "id": zod.string().min(1),
+  "label": zod.string().min(1)
+})
+
+export const CreateCategoryResponse = zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})
+
+
+/**
+ * @summary Delete a category
+ */
+export const DeleteCategoryParams = zod.object({
+  "id": zod.string()
+})
+
+export const DeleteCategoryResponse = zod.void()
+
+
+/**
+ * @summary Create a new reference note
+ */
+export const CreateReferenceNoteBody = zod.object({
+  "title": zod.string().min(1),
+  "content": zod.string().min(1),
+  "description": zod.string().min(1),
+  "subject": zod.string().min(1),
+  "section": zod.string().min(1),
+  "keywords": zod.string().optional()
+})
+
+
+/**
+ * @summary Update a reference note
+ */
+export const UpdateReferenceNoteBody = zod.object({
+  "title": zod.string().optional(),
+  "content": zod.string().optional(),
+  "description": zod.string().optional(),
+  "subject": zod.string().optional(),
+  "section": zod.string().optional(),
+  "keywords": zod.string().optional()
+})
+
+
+/**
+ * @summary Get / update / delete reference note by id
+ */
+export const GetReferenceNoteParams = zod.object({
+  "id": zod.coerce.number().int().positive()
+})
+
+export const UpdateReferenceNoteParams = zod.object({
+  "id": zod.coerce.number().int().positive()
+})
+
+export const DeleteReferenceNoteParams = zod.object({
+  "id": zod.coerce.number().int().positive()
+})
+
+
