@@ -40,23 +40,6 @@ const ensureStatements = [
 
   `CREATE UNIQUE INDEX IF NOT EXISTS "payments_razorpay_payment_id_uq" ON "payments" ("razorpay_payment_id")`,
 
-  `CREATE TABLE IF NOT EXISTS "categories" (
-    "id" text PRIMARY KEY,
-    "label" text NOT NULL,
-    "created_at" timestamp NOT NULL DEFAULT NOW()
-  )`,
-
-  // Seed the baseline categories so the home tabs and admin dropdown work
-  // before anyone creates new ones. Idempotent: existing ids are skipped.
-  `INSERT INTO "categories" ("id", "label") VALUES
-    ('notes', 'Notes'),
-    ('investigatory-projects', 'Investigatory Projects'),
-    ('question-papers', 'Question Papers'),
-    ('free-book-pdfs', 'Free Book PDFs'),
-    ('practical-files-class-12', 'Practical Files Class 12'),
-    ('materials', 'Materials')
-  ON CONFLICT ("id") DO NOTHING`,
-
   // full-text-ish search support (pg_trgm) for ILIKE '%q%' queries
   `CREATE EXTENSION IF NOT EXISTS pg_trgm`,
   `CREATE INDEX IF NOT EXISTS "documents_title_trgm_idx" ON "documents" USING gin ("title" gin_trgm_ops)`,

@@ -676,41 +676,6 @@ export const GetUserVisitsResponse = zod.array(GetUserVisitsResponseItem)
 
 
 /**
- * @summary List all categories
- */
-export const ListCategoriesResponseItem = zod.object({
-  "id": zod.string(),
-  "label": zod.string(),
-  "createdAt": zod.coerce.date()
-})
-export const ListCategoriesResponse = zod.array(ListCategoriesResponseItem)
-
-
-/**
- * @summary Create a new category
- */
-export const CreateCategoryBody = zod.object({
-  "id": zod.string().min(1),
-  "label": zod.string().min(1)
-})
-
-export const CreateCategoryResponse = zod.object({
-  "id": zod.string(),
-  "label": zod.string()
-})
-
-
-/**
- * @summary Delete a category
- */
-export const DeleteCategoryParams = zod.object({
-  "id": zod.string()
-})
-
-export const DeleteCategoryResponse = zod.void()
-
-
-/**
  * @summary Create a new reference note
  */
 export const CreateReferenceNoteBody = zod.object({

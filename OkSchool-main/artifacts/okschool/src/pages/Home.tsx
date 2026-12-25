@@ -7,44 +7,16 @@ import { supabase } from "@/lib/supabase";
 import { Link } from "wouter";
 import { API_BASE } from "@/lib/api";
 import { useSEO, documentUrl } from "@/lib/seo";
-interface HomeCategory {
-  id: string;
-  label: string;
-}
-
-// Fallback used only if the categories API is unavailable; the live list
-// is managed by the admin in the Categories tab.
-const DEFAULT_CATEGORIES: HomeCategory[] = [
+const CATEGORIES = [
   { id: "notes", label: "Notes" },
   { id: "investigatory-projects", label: "Investigatory Projects" },
   { id: "question-papers", label: "Question Papers" },
   { id: "free-book-pdfs", label: "Free Book PDFs" },
   { id: "practical-files-class-12", label: "Practical Files Class 12" },
-];
+] as const;
 
 export function Home() {
   const [activeTab, setActiveTab] = useState("notes");
-  const [categories, setCategories] = useState<HomeCategory[]>(DEFAULT_CATEGORIES);
-
-  useEffect(() => {
-    fetch(`${API_BASE}/api/categories`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
-      .then((data: HomeCategory[]) => {
-        if (Array.isArray(data)) {
-          // "materials" is a backend-only section, not a home tab.
-          const home = data.filter((c) => c.id !== "materials");
-          if (home.length > 0) setCategories(home);
-        }
-      })
-      .catch((error) => console.error("Error loading categories:", error));
-  }, []);
-
-  // If the active tab was deleted on the admin side, fall back to the first.
-  useEffect(() => {
-    if (categories.length > 0 && !categories.some((c) => c.id === activeTab)) {
-      setActiveTab(categories[0].id);
-    }
-  }, [categories, activeTab]);
   const [searchVal, setSearchVal] = useState("");
   const [docs, setDocs] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -150,7 +122,7 @@ export function Home() {
       <div className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-16 z-40">
         <div className="container mx-auto overflow-x-auto">
           <div className="flex gap-2 whitespace-nowrap">
-            {categories.map((cat) => (
+            {CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
                 onClick={() => setActiveTab(cat.id)}
@@ -178,7 +150,7 @@ export function Home() {
           <div className="flex flex-col items-center justify-center py-24 text-center">
             <FileText className="h-14 w-14 text-muted-foreground/40 mb-4" />
             <h3 className="font-serif text-xl font-medium text-foreground mb-1">
-              No {categories.find((c) => c.id === activeTab)?.label ?? activeTab.replace(/-/g, " ")} yet
+              No {CATEGORIES.find((c) => c.id === activeTab)?.label} yet
             </h3>
             <p className="text-muted-foreground text-sm">Documents will appear here once uploaded by the admin.</p>
           </div>
@@ -218,8 +190,8 @@ export function Home() {
                       </span>
                     </div>
                     <div className="p-3">
-                      <Badge variant="outline" className="text-[10px] mb-1">
-                        {categories.find((c) => c.id === doc.category)?.label ?? doc.category.replace(/-/g, " ")}
+                      <Badge variant="outline" className="text-[10px] mb-1 capitalize">
+                        {doc.category.replace(/-/g, " ")}
                       </Badge>
                       <p className="text-sm font-medium text-foreground line-clamp-2 transition-colors">
                         {doc.title}
