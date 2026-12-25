@@ -191,8 +191,22 @@ export function AdminDashboard() {
       setFolderForm({ section: "", title: "", description: "", isPaid: false, price: "" });
       loadFolders();
     } else {
-      const err = await res.json().catch(() => ({}));
-      toast({ title: "Could not save folder", description: err.error || "Unknown error occurred", variant: "destructive" });
+      let errorMessage = "Unknown error occurred";
+      try {
+        const err = await res.json();
+        console.error("API Error Response:", err);
+        errorMessage = err.error || errorMessage;
+
+        // Handle specific Razorpay or admin-related errors
+        if (errorMessage.includes("Payment gateway") || errorMessage.includes("not configured")) {
+          errorMessage = "Razorpay payment gateway is not configured. Please check your environment variables.";
+        } else if (errorMessage.includes("Admin") || errorMessage.includes("authentication")) {
+          errorMessage = "Admin authentication failed. Please log in again.";
+        }
+      } catch (err) {
+        console.error("Error parsing API response:", err);
+      }
+      toast({ title: "Could not save folder", description: errorMessage, variant: "destructive" });
     }
   };
 
@@ -239,8 +253,15 @@ export function AdminDashboard() {
       setEditFolderForm({ title: "", description: "", isPaid: false, price: "" });
       loadFolders();
     } else {
-      const err = await res.json().catch(() => ({}));
-      toast({ title: "Update failed", description: err.error || "Unknown error occurred", variant: "destructive" });
+      let errorMessage = "Unknown error occurred";
+      try {
+        const err = await res.json();
+        console.error("API Error Response:", err);
+        errorMessage = err.error || errorMessage;
+      } catch (err) {
+        console.error("Error parsing API response:", err);
+      }
+      toast({ title: "Update failed", description: errorMessage, variant: "destructive" });
     }
   };
 
