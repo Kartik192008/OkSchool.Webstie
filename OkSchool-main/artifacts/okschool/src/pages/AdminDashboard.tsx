@@ -149,13 +149,34 @@ export function AdminDashboard() {
     if (activeTab === "folders") loadFolders();
   }, [activeTab]);
 
+  const validateFolderPrice = (price: string) => {
+    const priceNum = parseInt(price, 10);
+    if (isNaN(priceNum) || priceNum < 1) {
+      toast({ title: "Invalid price", description: "Price must be a positive number.", variant: "destructive" });
+      return false;
+    }
+    return true;
+  };
+
   const handleAddFolder = async (e: React.FormEvent) => {
     e.preventDefault();
     const token = await adminToken();
+    if (!token) {
+      toast({ title: "Error", description: "Admin session expired. Please log in again.", variant: "destructive" });
+      return;
+    }
+
+    if (folderForm.isPaid && !validateFolderPrice(folderForm.price)) {
+      return;
+    }
+
     const priceNum = parseInt(folderForm.price, 10) || 0;
     const res = await fetch(`${API_BASE}/api/mock-test-folders`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
       body: JSON.stringify({
         section: folderForm.section.trim(),
         title: folderForm.title.trim() || folderForm.section.trim(),
@@ -164,13 +185,14 @@ export function AdminDashboard() {
         price: priceNum,
       }),
     });
+
     if (res.ok) {
       toast({ title: "Folder saved" });
       setFolderForm({ section: "", title: "", description: "", isPaid: false, price: "" });
       loadFolders();
     } else {
       const err = await res.json().catch(() => ({}));
-      toast({ title: "Could not save folder", description: err.error, variant: "destructive" });
+      toast({ title: "Could not save folder", description: err.error || "Unknown error occurred", variant: "destructive" });
     }
   };
 
@@ -188,9 +210,21 @@ export function AdminDashboard() {
     e.preventDefault();
     if (!editingFolder) return;
     const token = await adminToken();
+    if (!token) {
+      toast({ title: "Error", description: "Admin session expired. Please log in again.", variant: "destructive" });
+      return;
+    }
+
+    if (editFolderForm.isPaid && !validateFolderPrice(editFolderForm.price)) {
+      return;
+    }
+
     const res = await fetch(`${API_BASE}/api/mock-test-folders/${encodeURIComponent(editingFolder.section)}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
       body: JSON.stringify({
         title: editFolderForm.title,
         description: editFolderForm.description,
@@ -198,6 +232,7 @@ export function AdminDashboard() {
         price: parseInt(editFolderForm.price, 10) || 0,
       }),
     });
+
     if (res.ok) {
       toast({ title: "Folder updated" });
       setEditingFolder(null);
@@ -205,7 +240,7 @@ export function AdminDashboard() {
       loadFolders();
     } else {
       const err = await res.json().catch(() => ({}));
-      toast({ title: "Update failed", description: err.error, variant: "destructive" });
+      toast({ title: "Update failed", description: err.error || "Unknown error occurred", variant: "destructive" });
     }
   };
 
