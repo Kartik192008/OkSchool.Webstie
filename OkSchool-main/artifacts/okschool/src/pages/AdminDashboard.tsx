@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useLocation, Link } from "wouter";
 import {
   LayoutDashboard, FileText, ShoppingCart, BarChart2,
@@ -123,6 +123,19 @@ export function AdminDashboard() {
   const [folderForm, setFolderForm] = useState({ section: "", title: "", description: "", isPaid: false, price: "" });
   const [editingFolder, setEditingFolder] = useState<FolderRow | null>(null);
   const [editFolderForm, setEditFolderForm] = useState({ title: "", description: "", isPaid: false, price: "" });
+
+  const allSections = useMemo(() => {
+    const set = new Set<string>();
+    (mockTests ?? []).forEach(t => { if (t.section) set.add(t.section); });
+    folderRows.forEach(f => { if (f.section) set.add(f.section); });
+    return Array.from(set).sort();
+  }, [mockTests, folderRows]);
+
+  const folderMap = useMemo(() => {
+    const m = new Map<string, FolderRow>();
+    folderRows.forEach(f => m.set(f.section, f));
+    return m;
+  }, [folderRows]);
 
   const adminToken = async (): Promise<string | null> => {
     try {
@@ -1619,12 +1632,12 @@ export function AdminDashboard() {
                 </form>
               </div>
 
-              {/* Folders table */}
-              <div className="bg-card border border-card-border rounded-xl overflow-hidden">
+                  <div className="bg-card border border-card-border rounded-xl overflow-hidden">
                 <table className="w-full text-sm">
                   <thead className="bg-muted text-muted-foreground">
                     <tr>
                       <th className="text-left px-4 py-3">Section</th>
+                      <th className="text-left px-4 py-3 hidden sm:table-cell">Display Name</th>
                       <th className="text-left px-4 py-3 hidden sm:table-cell">Description</th>
                       <th className="text-left px-4 py-3">Type</th>
                       <th className="text-left px-4 py-3 hidden md:table-cell">Price</th>
@@ -1632,26 +1645,41 @@ export function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {folderRows.map((row) => (
-                      <tr key={row.section} className="hover:bg-muted/40 transition-colors">
-                        <td className="px-4 py-3 font-medium text-foreground">{row.section}</td>
-                        <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell max-w-xs truncate">{row.description || "—"}</td>
-                        <td className="px-4 py-3">
-                          {row.isPaid === 1 ? (
-                            <Badge className="bg-amber-100 text-amber-700"><Crown className="h-3 w-3 mr-1" /> Paid</Badge>
-                          ) : (
-                            <Badge className="bg-green-100 text-green-700">Free</Badge>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{row.isPaid === 1 ? `₹${row.price ?? 0}` : "—"}</td>
-                        <td className="px-4 py-3">
-                          <button onClick={() => openEditFolder(row)} className="text-primary hover:text-primary/80 transition-colors"><Edit2 className="h-4 w-4" /></button>
-                          <button onClick={() => handleDeleteFolder(row.section)} className="ml-2 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="h-4 w-4" /></button>
-                        </td>
-                      </tr>
-                    ))}
-                    {folderRows.length === 0 && (
-                      <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">{folderLoading ? "Loading..." : "No folders configured yet. All sections are free by default."}</td></tr>
+                    {allSections.map((section) => {
+                      const row = folderMap.get(section);
+                      return (
+                        <tr key={section} className="hover:bg-muted/40 transition-colors">
+                          <td className="px-4 py-3 font-medium text-foreground">{section}</td>
+                          <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell">{row?.title || "—"}</td>
+                          <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell max-w-xs truncate">{row?.description || "—"}</td>
+                          <td className="px-4 py-3">
+                            {row?.isPaid === 1 ? (
+                              <Badge className="bg-amber-100 text-amber-700"><Crown className="h-3 w-3 mr-1" /> Paid</Badge>
+                            ) : (
+                              <Badge className="bg-green-100 text-green-700">Free</Badge>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{row?.isPaid === 1 ? `₹${row.price ?? 0}` : "—"}</td>
+                          <td className="px-4 py-3">
+                            {row ? (
+                              <>
+                                <button onClick={() => openEditFolder(row)} className="text-primary hover:text-primary/80 transition-colors"><Edit2 className="h-4 w-4" /></button>
+                                <button onClick={() => handleDeleteFolder(row.section)} className="ml-2 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="h-4 w-4" /></button>
+                              </>
+                            ) : (
+                              <button
+                                onClick={() => setFolderForm(f => ({ ...f, section }))}
+                                className="text-primary hover:text-primary/80 transition-colors text-xs font-medium"
+                              >
+                                Configure
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {allSections.length === 0 && (
+                      <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">{folderLoading ? "Loading..." : "No sections found."}</td></tr>
                     )}
                   </tbody>
                 </table>
