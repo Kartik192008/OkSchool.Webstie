@@ -137,9 +137,16 @@ export function AdminDashboard() {
     setFolderLoading(true);
     try {
       const res = await fetch(`${API_BASE}/api/mock-test-folders`);
-      if (res.ok) setFolderRows(await res.json());
-    } catch {
-      // ignore
+      if (res.ok) {
+        const data = await res.json();
+        console.log("Fetched folders data:", data);
+        setFolderRows(data);
+      } else {
+        const errorData = await res.json().catch(() => ({}));
+        console.error("Failed to fetch folders:", errorData);
+      }
+    } catch (err) {
+      console.error("Error fetching folders:", err);
     } finally {
       setFolderLoading(false);
     }
