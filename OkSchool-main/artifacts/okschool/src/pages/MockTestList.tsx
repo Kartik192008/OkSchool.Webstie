@@ -221,7 +221,7 @@ export function MockTestList() {
                         </div>
                         <Button onClick={() => handleBuy(selectedSection, folder!.price ?? 0)} disabled={buying}>
                           <Crown className="h-4 w-4 mr-2" />
-                          {buying ? "Processing..." : `Unlock for ₹${Math.round((folder!.price ?? 0) / 100)}`}
+                          {buying ? "Processing..." : `Unlock for ₹${(folder!.price ?? 0)}`}
                         </Button>
                       </div>
                     )}
@@ -271,7 +271,7 @@ export function MockTestList() {
                             ) : (
                               <Button className="w-full" onClick={() => handleBuy(selectedSection, folder!.price ?? 0)} disabled={buying}>
                                 <Lock className="h-4 w-4 mr-2" />
-                                {buying ? "Processing..." : `Unlock for ₹${Math.round((folder!.price ?? 0) / 100)}`}
+                                {buying ? "Processing..." : `Unlock for ₹${(folder!.price ?? 0)}`}
                               </Button>
                             )}
                           </div>
@@ -318,7 +318,7 @@ export function MockTestList() {
                       <p className="text-sm text-muted-foreground">
                         {tests.filter((t) => t.section === section).length} test{tests.filter((t) => t.section === section).length !== 1 ? "s" : ""} available
                         {isPaid && !unlocked ? (
-                          <span className="text-amber-600 font-medium"> · ₹{Math.round((folder!.price ?? 0) / 100)}</span>
+                          <span className="text-amber-600 font-medium"> · ₹{(folder!.price ?? 0)}</span>
                         ) : null}
                       </p>
                     </button>

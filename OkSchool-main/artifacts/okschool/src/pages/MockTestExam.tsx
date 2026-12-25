@@ -354,7 +354,7 @@ export function MockTestExam() {
             {buying
               ? "Processing..."
               : test.price
-                ? `Unlock ${test.section} for ₹${Math.round(test.price / 100)}`
+                ? `Unlock ${test.section} for ₹${test.price}`
                 : "Unlock this pack"}
           </Button>
           <Link href="/mock-tests" className="block text-sm text-muted-foreground hover:text-foreground">

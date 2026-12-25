@@ -1580,7 +1580,7 @@ export function AdminDashboard() {
                             <Badge className="bg-green-100 text-green-700">Free</Badge>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{row.isPaid === 1 ? `₹${Math.round((row.price ?? 0) / 100)}` : "—"}</td>
+                        <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{row.isPaid === 1 ? `₹${row.price ?? 0}` : "—"}</td>
                         <td className="px-4 py-3">
                           <button onClick={() => openEditFolder(row)} className="text-primary hover:text-primary/80 transition-colors"><Edit2 className="h-4 w-4" /></button>
                           <button onClick={() => handleDeleteFolder(row.section)} className="ml-2 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="h-4 w-4" /></button>

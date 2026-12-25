@@ -237,7 +237,7 @@ router.post("/mock-test-folders/order", requireAuth, async (req, res): Promise<v
       .from(mockTestFoldersTable)
       .where(eq(mockTestFoldersTable.section, section));
 
-    if (!folder || folder.isPaid !== 1 || (folder.price ?? 0) < 100) {
+    if (!folder || folder.isPaid !== 1 || (folder.price ?? 0) < 1) {
       res.status(400).json({ error: "This folder is not available for purchase" });
       return;
     }
@@ -260,7 +260,7 @@ router.post("/mock-test-folders/order", requireAuth, async (req, res): Promise<v
 
     const receipt = `folder_${section}_user_${userId}`.replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 40);
     const order = await razorpay.orders.create({
-      amount: folder.price,
+      amount: (folder.price ?? 0) * 100,
       currency: "INR",
       receipt,
       notes: { section, userId, kind: "mock-test-folder" },
@@ -326,7 +326,7 @@ router.post("/mock-test-folders/verify-payment", requireAuth, async (req, res): 
         razorpayOrderId: razorpay_order_id,
         razorpayPaymentId: razorpay_payment_id,
         razorpaySignature: razorpay_signature,
-        amount: Number(amount) || folder?.price || 0,
+        amount: Number(amount) || (folder?.price ?? 0) * 100,
         currency: "INR",
         status: "captured",
       })
