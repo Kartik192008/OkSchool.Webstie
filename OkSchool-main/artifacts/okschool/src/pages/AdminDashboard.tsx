@@ -3,7 +3,7 @@ import { useLocation, Link } from "wouter";
 import {
   LayoutDashboard, FileText, ShoppingCart, BarChart2,
   Search, Eye, Download, Plus, Trash2, LogOut, ClipboardList,
-  Edit2, Save, X, AlertCircle
+  Edit2, Save, X, AlertCircle, Crown, Lock, Folder as FolderIcon
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
+import { API_BASE } from "@/lib/api";
 import {
   useGetAdminStats, useListDocuments, useListAmazonProducts, useListMockTests,
   useDeleteDocument, useDeleteAmazonProduct, useDeleteMockTest,
@@ -21,13 +22,14 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 
-type AdminTab = "overview" | "documents" | "materials" | "mock-tests" | "searches";
+type AdminTab = "overview" | "documents" | "materials" | "mock-tests" | "folders" | "searches";
 
 const NAV = [
   { id: "overview" as AdminTab, label: "Overview", icon: LayoutDashboard },
   { id: "documents" as AdminTab, label: "Documents", icon: FileText },
   { id: "materials" as AdminTab, label: "Materials", icon: ShoppingCart },
   { id: "mock-tests" as AdminTab, label: "Mock Tests", icon: ClipboardList },
+  { id: "folders" as AdminTab, label: "Folders", icon: FolderIcon },
   { id: "searches" as AdminTab, label: "Searches", icon: Search },
 ];
 
@@ -95,17 +97,131 @@ export function AdminDashboard() {
   const [editProductImage, setEditProductImage] = useState<File | null>(null);
 
   const [editMockId, setEditMockId] = useState<number | null>(null);
-  const [editMockForm, setEditMockForm] = useState<{ title: string; description: string; subject: string; section: string; subsection?: string; duration: string; correctMarks: string; incorrectMarks: string; unattemptedMarks: string } | null>(null);
+  const [editMockForm, setEditMockForm] = useState<{ title: string; description: string; subject: string; section: string; subsection?: string; duration: string; correctMarks: string; incorrectMarks: string; unattemptedMarks: string; isFree: boolean } | null>(null);
   const [editMockQuestions, setEditMockQuestions] = useState<any[]>([]);
   const [editMockQuestionImages, setEditMockQuestionImages] = useState<Record<number, string>>({});
 
   // Add Document form state
   const [docForm, setDocForm] = useState({ title: "", description: "", category: "notes", price: "", thumbnailUrl: "" });
   const [amazonForm, setAmazonForm] = useState({ title: "", description: "", affiliateUrl: "", imageUrl: "", price: "" });
-  const [mockTestForm, setMockTestForm] = useState({ title: "", description: "", subject: "", section: "", subsection: "", duration: "30", correctMarks: "4", incorrectMarks: "-1", unattemptedMarks: "0" });
+  const [mockTestForm, setMockTestForm] = useState({ title: "", description: "", subject: "", section: "", subsection: "", duration: "30", correctMarks: "4", incorrectMarks: "-1", unattemptedMarks: "0", isFree: false });
   const [jsonFile, setJsonFile] = useState<File | null>(null);
   const [parsedQuestions, setParsedQuestions] = useState<any[]>([]);
   const [questionImages, setQuestionImages] = useState<Record<number, string>>({});
+
+  // Folders manager state
+  interface FolderRow {
+    id?: number;
+    section: string;
+    title: string;
+    description: string;
+    isPaid: number;
+    price: number;
+  }
+  const [folderRows, setFolderRows] = useState<FolderRow[]>([]);
+  const [folderLoading, setFolderLoading] = useState(false);
+  const [folderForm, setFolderForm] = useState({ section: "", title: "", description: "", isPaid: false, price: "" });
+  const [editingFolder, setEditingFolder] = useState<FolderRow | null>(null);
+  const [editFolderForm, setEditFolderForm] = useState({ title: "", description: "", isPaid: false, price: "" });
+
+  const adminToken = async (): Promise<string | null> => {
+    try {
+      const { data } = await supabase.auth.getSession();
+      return data?.session?.access_token ?? null;
+    } catch {
+      return null;
+    }
+  };
+
+  const loadFolders = async () => {
+    setFolderLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/mock-test-folders`);
+      if (res.ok) setFolderRows(await res.json());
+    } catch {
+      // ignore
+    } finally {
+      setFolderLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "folders") loadFolders();
+  }, [activeTab]);
+
+  const handleAddFolder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const token = await adminToken();
+    const priceNum = parseInt(folderForm.price, 10) || 0;
+    const res = await fetch(`${API_BASE}/api/mock-test-folders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({
+        section: folderForm.section.trim(),
+        title: folderForm.title.trim() || folderForm.section.trim(),
+        description: folderForm.description.trim(),
+        isPaid: folderForm.isPaid ? 1 : 0,
+        price: priceNum,
+      }),
+    });
+    if (res.ok) {
+      toast({ title: "Folder saved" });
+      setFolderForm({ section: "", title: "", description: "", isPaid: false, price: "" });
+      loadFolders();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      toast({ title: "Could not save folder", description: err.error, variant: "destructive" });
+    }
+  };
+
+  const openEditFolder = (row: FolderRow) => {
+    setEditingFolder(row);
+    setEditFolderForm({
+      title: row.title,
+      description: row.description,
+      isPaid: row.isPaid === 1,
+      price: String(row.price ?? 0),
+    });
+  };
+
+  const handleSaveFolder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingFolder) return;
+    const token = await adminToken();
+    const res = await fetch(`${API_BASE}/api/mock-test-folders/${encodeURIComponent(editingFolder.section)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({
+        title: editFolderForm.title,
+        description: editFolderForm.description,
+        isPaid: editFolderForm.isPaid ? 1 : 0,
+        price: parseInt(editFolderForm.price, 10) || 0,
+      }),
+    });
+    if (res.ok) {
+      toast({ title: "Folder updated" });
+      setEditingFolder(null);
+      setEditFolderForm({ title: "", description: "", isPaid: false, price: "" });
+      loadFolders();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      toast({ title: "Update failed", description: err.error, variant: "destructive" });
+    }
+  };
+
+  const handleDeleteFolder = async (section: string) => {
+    const token = await adminToken();
+    const res = await fetch(`${API_BASE}/api/mock-test-folders/${encodeURIComponent(section)}`, {
+      method: "DELETE",
+      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
+    if (res.ok || res.status === 204) {
+      toast({ title: "Folder deleted" });
+      loadFolders();
+    } else {
+      toast({ title: "Could not delete folder", variant: "destructive" });
+    }
+  };
   
   // File upload state
   const [docFile, setDocFile] = useState<File | null>(null);
@@ -415,6 +531,7 @@ export function AdminDashboard() {
       correctMarks: parseInt(mockTestForm.correctMarks, 10) || 4,
       incorrectMarks: parseInt(mockTestForm.incorrectMarks, 10) || -1,
       unattemptedMarks: parseInt(mockTestForm.unattemptedMarks, 10) || 0,
+      isFree: mockTestForm.isFree ? 1 : 0,
       questions,
     };
     console.log("Submitting mock test payload:", payload);
@@ -426,7 +543,7 @@ export function AdminDashboard() {
     }, {
       onSuccess: () => {
         toast({ title: "Mock test added!" });
-        setMockTestForm({ title: "", description: "", subject: "", section: "", subsection: "", duration: "30", correctMarks: "4", incorrectMarks: "-1", unattemptedMarks: "0" });
+        setMockTestForm({ title: "", description: "", subject: "", section: "", subsection: "", duration: "30", correctMarks: "4", incorrectMarks: "-1", unattemptedMarks: "0", isFree: false });
         setJsonFile(null);
         setParsedQuestions([]);
         setQuestionImages({});
@@ -516,7 +633,7 @@ export function AdminDashboard() {
 
   const openEditMock = (test: any) => {
     setEditMockId(test.id);
-    setEditMockForm({ title: test.title, description: test.description ?? "", subject: test.subject, section: test.section, subsection: test.subsection ?? undefined, duration: String(test.duration), correctMarks: String(test.correctMarks), incorrectMarks: String(test.incorrectMarks), unattemptedMarks: String(test.unattemptedMarks) });
+    setEditMockForm({ title: test.title, description: test.description ?? "", subject: test.subject, section: test.section, subsection: test.subsection ?? undefined, duration: String(test.duration), correctMarks: String(test.correctMarks), incorrectMarks: String(test.incorrectMarks), unattemptedMarks: String(test.unattemptedMarks), isFree: test.isFree === 1 });
     setEditMockQuestions(test.questions ?? []);
     setEditMockQuestionImages({});
   };
@@ -600,6 +717,7 @@ export function AdminDashboard() {
         correctMarks: parseInt(editMockForm.correctMarks, 10) || 4,
         incorrectMarks: parseInt(editMockForm.incorrectMarks, 10) || -1,
         unattemptedMarks: parseInt(editMockForm.unattemptedMarks, 10) || 0,
+        isFree: editMockForm.isFree ? 1 : 0,
         questions: editMockQuestions.map((q, index) => {
           let optionA = "", optionB = "", optionC = "", optionD = "";
           if (q.options && Array.isArray(q.options)) {
@@ -1072,6 +1190,18 @@ export function AdminDashboard() {
                     <Input id="mt-duration" type="number" placeholder="30" value={mockTestForm.duration} onChange={(e) => setMockTestForm((f) => ({ ...f, duration: e.target.value }))} className="mt-1" required />
                   </div>
                   <div>
+                    <label htmlFor="mt-free" className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        id="mt-free"
+                        type="checkbox"
+                        checked={mockTestForm.isFree}
+                        onChange={(e) => setMockTestForm((f) => ({ ...f, isFree: e.target.checked }))}
+                        className="h-4 w-4 rounded accent-emerald-600"
+                      />
+                      <span className="text-sm text-muted-foreground">Free preview (open even inside a paid folder)</span>
+                    </label>
+                  </div>
+                  <div>
                     <Label htmlFor="mt-correct">Correct Answer Marks *</Label>
                     <Input id="mt-correct" type="number" placeholder="4" value={mockTestForm.correctMarks} onChange={(e) => setMockTestForm((f) => ({ ...f, correctMarks: e.target.value }))} className="mt-1" required />
                   </div>
@@ -1258,6 +1388,19 @@ export function AdminDashboard() {
                       <Input id="edit-mock-desc" className="mt-1" value={editMockForm.description} onChange={(e) => setEditMockForm({ ...editMockForm, description: e.target.value })} />
                     </div>
 
+                    <div>
+                      <label htmlFor="edit-mock-free" className="flex items-center gap-2 cursor-pointer select-none">
+                        <input
+                          id="edit-mock-free"
+                          type="checkbox"
+                          checked={editMockForm.isFree}
+                          onChange={(e) => setEditMockForm({ ...editMockForm, isFree: e.target.checked })}
+                          className="h-4 w-4 rounded accent-emerald-600"
+                        />
+                        <span className="text-sm text-muted-foreground">Free preview (open even inside a paid folder)</span>
+                      </label>
+                    </div>
+
                     <div className="pt-4 border-t">
                       <h3 className="font-medium mb-2 flex items-center gap-2">Questions<span className="text-xs text-muted-foreground font-normal">({editMockQuestions.length})</span></h3>
                       <div className="space-y-3">
@@ -1326,6 +1469,7 @@ export function AdminDashboard() {
                       <th className="text-left px-4 py-3 hidden sm:table-cell">Subject</th>
                       <th className="text-left px-4 py-3 hidden md:table-cell">Duration</th>
                       <th className="text-left px-4 py-3 hidden md:table-cell">Questions</th>
+                      <th className="text-left px-4 py-3">Access</th>
                       <th className="px-4 py-3" />
                     </tr>
                   </thead>
@@ -1338,6 +1482,13 @@ export function AdminDashboard() {
                         <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{test.duration} min</td>
                         <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{test.questionCount}</td>
                         <td className="px-4 py-3">
+                          {test.isFree === 1 ? (
+                            <Badge className="bg-green-100 text-green-700 text-xs">Free preview</Badge>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">Follows folder</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
                           <button onClick={() => openEditMock(test)} className="text-primary hover:text-primary/80 transition-colors" data-testid={`button-edit-mock-${test.id}`}>
                             <Edit2 className="h-4 w-4" />
                           </button>
@@ -1348,11 +1499,129 @@ export function AdminDashboard() {
                       </tr>
                     ))}
                     {(mockTests ?? []).length === 0 && (
-                      <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">No mock tests yet.</td></tr>
+                      <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">No mock tests yet.</td></tr>
                     )}
                   </tbody>
                 </table>
               </div>
+            </div>
+          )}
+
+          {/* Folders (premium mock-test bundles) */}
+          {activeTab === "folders" && (
+            <div>
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h1 className="font-serif text-2xl font-bold">Folders</h1>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Premium mock-test bundles keyed by section. Mark a folder paid to lock its tests
+                    behind a Razorpay purchase; keep some tests as free previews.
+                  </p>
+                </div>
+                <Button variant="outline" size="sm" onClick={loadFolders}>Refresh</Button>
+              </div>
+
+              {/* Add / upsert folder */}
+              <div className="bg-card border border-card-border rounded-xl p-6 mb-6">
+                <h2 className="font-semibold mb-4 flex items-center gap-2">
+                  <FolderIcon className="h-4 w-4" /> {folderRows.some((f) => f.section === folderForm.section) ? "Update" : "Add"} Folder
+                </h2>
+                <form onSubmit={handleAddFolder} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="folder-section">Section / Exam *</Label>
+                    <Input id="folder-section" placeholder="e.g. JEE, CBSE, CUET" value={folderForm.section} onChange={(e) => setFolderForm((f) => ({ ...f, section: e.target.value }))} className="mt-1" required />
+                    <datalist id="folder-section-list">
+                      {folderRows.map((f) => <option key={f.section} value={f.section} />)}
+                    </datalist>
+                  </div>
+                  <div>
+                    <Label htmlFor="folder-title">Display Name</Label>
+                    <Input id="folder-title" placeholder="Optional name shown to users" value={folderForm.title} onChange={(e) => setFolderForm((f) => ({ ...f, title: e.target.value }))} className="mt-1" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="folder-desc">Description</Label>
+                    <Input id="folder-desc" placeholder="What this pack covers" value={folderForm.description} onChange={(e) => setFolderForm((f) => ({ ...f, description: e.target.value }))} className="mt-1" />
+                  </div>
+                  <div className="flex items-center gap-2 sm:col-span-2">
+                    <input id="folder-paid" type="checkbox" checked={folderForm.isPaid} onChange={(e) => setFolderForm((f) => ({ ...f, isPaid: e.target.checked }))} className="h-4 w-4 rounded accent-emerald-600" />
+                    <label htmlFor="folder-paid" className="text-sm text-muted-foreground">This folder is paid (premium)</label>
+                  </div>
+                  <div>
+                    <Label htmlFor="folder-price">Price (₹) *</Label>
+                    <Input id="folder-price" type="number" min="1" placeholder="e.g. 299" value={folderForm.price} onChange={(e) => setFolderForm((f) => ({ ...f, price: e.target.value }))} className="mt-1" required={folderForm.isPaid} />
+                  </div>
+                  <div className="flex justify-end">
+                    <Button type="submit">{folderRows.some((f) => f.section === folderForm.section) ? "Save Changes" : "Add Folder"}</Button>
+                  </div>
+                </form>
+              </div>
+
+              {/* Folders table */}
+              <div className="bg-card border border-card-border rounded-xl overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted text-muted-foreground">
+                    <tr>
+                      <th className="text-left px-4 py-3">Section</th>
+                      <th className="text-left px-4 py-3 hidden sm:table-cell">Description</th>
+                      <th className="text-left px-4 py-3">Type</th>
+                      <th className="text-left px-4 py-3 hidden md:table-cell">Price</th>
+                      <th className="px-4 py-3" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {folderRows.map((row) => (
+                      <tr key={row.section} className="hover:bg-muted/40 transition-colors">
+                        <td className="px-4 py-3 font-medium text-foreground">{row.section}</td>
+                        <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell max-w-xs truncate">{row.description || "—"}</td>
+                        <td className="px-4 py-3">
+                          {row.isPaid === 1 ? (
+                            <Badge className="bg-amber-100 text-amber-700"><Crown className="h-3 w-3 mr-1" /> Paid</Badge>
+                          ) : (
+                            <Badge className="bg-green-100 text-green-700">Free</Badge>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{row.isPaid === 1 ? `₹${Math.round((row.price ?? 0) / 100)}` : "—"}</td>
+                        <td className="px-4 py-3">
+                          <button onClick={() => openEditFolder(row)} className="text-primary hover:text-primary/80 transition-colors"><Edit2 className="h-4 w-4" /></button>
+                          <button onClick={() => handleDeleteFolder(row.section)} className="ml-2 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="h-4 w-4" /></button>
+                        </td>
+                      </tr>
+                    ))}
+                    {folderRows.length === 0 && (
+                      <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">{folderLoading ? "Loading..." : "No folders configured yet. All sections are free by default."}</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Edit folder form */}
+              {editingFolder && (
+                <div className="bg-card border border-primary/50 rounded-xl p-6 mt-6">
+                  <h2 className="font-semibold mb-4 flex items-center gap-2"><Edit2 className="h-4 w-4" /> Edit Folder: {editingFolder.section}</h2>
+                  <form onSubmit={handleSaveFolder} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="ef-title">Display Name</Label>
+                      <Input id="ef-title" value={editFolderForm.title} onChange={(e) => setEditFolderForm((f) => ({ ...f, title: e.target.value }))} className="mt-1" />
+                    </div>
+                    <div>
+                      <Label htmlFor="ef-price">Price (₹)</Label>
+                      <Input id="ef-price" type="number" min="0" value={editFolderForm.price} onChange={(e) => setEditFolderForm((f) => ({ ...f, price: e.target.value }))} className="mt-1" />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Label htmlFor="ef-desc">Description</Label>
+                      <Input id="ef-desc" value={editFolderForm.description} onChange={(e) => setEditFolderForm((f) => ({ ...f, description: e.target.value }))} className="mt-1" />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input id="ef-paid" type="checkbox" checked={editFolderForm.isPaid} onChange={(e) => setEditFolderForm((f) => ({ ...f, isPaid: e.target.checked }))} className="h-4 w-4 rounded accent-emerald-600" />
+                      <label htmlFor="ef-paid" className="text-sm text-muted-foreground">This folder is paid (premium)</label>
+                    </div>
+                    <div className="sm:col-span-2 flex items-end gap-2">
+                      <Button type="button" onClick={() => setEditingFolder(null)} variant="outline">Cancel</Button>
+                      <Button type="submit">Save Changes</Button>
+                    </div>
+                  </form>
+                </div>
+              )}
             </div>
           )}
         </div>

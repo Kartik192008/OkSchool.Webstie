@@ -16,6 +16,9 @@ export const mockTestsTable = pgTable("mock_tests", {
   unattemptedMarks: integer("unattempted_marks").notNull().default(0),
   userId: text("user_id"),
   isUserGenerated: integer("is_user_generated").notNull().default(0),
+  // Inside a paid folder, 1 = this test is a free preview; 0 = locked
+  // (unlocked only after the folder is purchased). Free folders ignore this.
+  isFree: integer("is_free").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

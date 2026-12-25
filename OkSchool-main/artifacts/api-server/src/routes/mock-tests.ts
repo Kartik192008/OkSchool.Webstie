@@ -1,7 +1,33 @@
 import { Router, type IRouter } from "express";
-import { requireAuth, requireAdmin } from "../lib/auth";
-import { eq, desc } from "drizzle-orm";
-import { db, mockTestsTable, questionsTable } from "@workspace/db";
+import { requireAuth, requireAdmin, verifySupabaseToken } from "../lib/auth";
+import { eq, desc, and } from "drizzle-orm";
+import { db, mockTestsTable, questionsTable, mockTestFoldersTable, mockFolderPurchasesTable } from "@workspace/db";
+
+// Resolve whether the given user is allowed the full content of a test.
+// A test is locked only when it sits in a paid folder, is not a free preview,
+// and the user has not purchased the folder. Free folders and free previews are
+// always open. When locked, questions are withheld from the response.
+async function resolveAccess(userId: string | null, test: { section: string; isFree?: number }) {
+  const [folder] = await db.select().from(mockTestFoldersTable).where(eq(mockTestFoldersTable.section, test.section));
+  const folderPaid = !!folder && folder.isPaid === 1 && (folder.price ?? 0) > 0;
+  const isFreeTest = test.isFree === 1;
+  if (!folderPaid || isFreeTest) {
+    return { locked: false, folderPaid, isPaid: folderPaid, price: folder?.price ?? 0, hasAccess: true, folderDescription: folder?.description ?? "" };
+  }
+  let hasAccess = false;
+  if (userId) {
+    const [purchase] = await db.select().from(mockFolderPurchasesTable).where(and(eq(mockFolderPurchasesTable.section, test.section), eq(mockFolderPurchasesTable.userId, userId)));
+    hasAccess = !!purchase;
+  }
+  return { locked: !hasAccess, folderPaid, isPaid: true, price: folder?.price ?? 0, hasAccess, folderDescription: folder?.description ?? "" };
+}
+
+// Optional bearer token (not required) — lets authenticated users unlock paid
+// content while keeping the endpoint open to anonymous browsing.
+function tokenFromReq(req: any): string | null {
+  const header = String(req.headers?.authorization || "");
+  return header.startsWith("Bearer ") ? header.slice(7).trim() : null;
+}
 import {
   CreateMockTestBody,
   GetMockTestParams,
@@ -199,12 +225,21 @@ router.get("/mock-tests/:id", async (req, res): Promise<void> => {
       return;
     }
 
-    const questions = await db
-      .select()
-      .from(questionsTable)
-      .where(eq(questionsTable.mockTestId, params.data.id));
+    // Resolve access. Locked tests still expose metadata (title, duration,
+    // subject) so users can browse, but withhold the questions.
+    const token = tokenFromReq(req);
+    let userId: string | null = null;
+    if (token) {
+      const user = await verifySupabaseToken(token);
+      userId = user?.id ?? null;
+    }
+    const access = await resolveAccess(userId, test);
 
-    res.json({ ...test, questions });
+    const questions = access.locked
+      ? []
+      : await db.select().from(questionsTable).where(eq(questionsTable.mockTestId, params.data.id));
+
+    res.json({ ...test, questions, isPaid: access.isPaid, isLocked: access.locked, isFree: test.isFree, price: access.price, hasAccess: access.hasAccess, folderDescription: access.folderDescription });
   } catch (err) {
     console.error("Failed to fetch mock test:", err);
     res.status(500).json({ error: "Failed to fetch mock test" });

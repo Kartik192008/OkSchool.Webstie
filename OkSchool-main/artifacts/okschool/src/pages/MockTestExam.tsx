@@ -1,14 +1,17 @@
 import { useState, useEffect, useMemo } from "react";
-import { useParams } from "wouter";
-import { Clock, AlertCircle, Maximize2, Minimize2, Layout, List } from "lucide-react";
+import { useParams, Link } from "wouter";
+import { Clock, AlertCircle, Maximize2, Minimize2, Layout, List, Lock, Crown, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useQueryClient } from "@tanstack/react-query";
 import { useGetMockTest } from "@workspace/api-client-react";
+import { useToast } from "@/hooks/use-toast";
 import { useExamTimer } from "@/hooks/useExamTimer";
 import { MockTestInstructions } from "./MockTestInstructions";
 import { MockTestResults } from "./MockTestResults";
 import { supabase } from "@/lib/supabase";
 import { API_BASE } from "@/lib/api";
+import { buyFolder } from "@/lib/mockTestFolders";
 
 type QuestionStatus = "not-visited" | "not-answered" | "answered" | "marked" | "marked-answered";
 
@@ -32,6 +35,33 @@ export function MockTestExam() {
   const [submitting, setSubmitting] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
+  const [unlocked, setUnlocked] = useState(false);
+  const [buying, setBuying] = useState(false);
+  const { toast } = useToast();
+  const qc = useQueryClient();
+
+  const handleUnlock = async () => {
+    if (!test) return;
+    setBuying(true);
+    const result = await buyFolder(test.section, test.price ?? 0);
+    setBuying(false);
+    if (result.ok) {
+      setUnlocked(true);
+      toast({
+        title: result.alreadyPurchased ? "Already unlocked" : "Payment successful!",
+        description: result.alreadyPurchased ? "You already have access to this test." : "All premium tests in this folder are now unlocked.",
+      });
+      // Refresh the test so the questions load now that access is granted.
+      qc.invalidateQueries({ queryKey: ["mock-test", test.id] });
+    } else if (result.message !== "Payment cancelled.") {
+      toast({ title: result.message ?? "Payment failed", variant: "destructive" });
+    }
+  };
+
+  // A locked test: the API only withholds questions for premium tests that the
+  // user can't access, so lock = isPaid and not free and (not unlocked yet and
+  // not yet purchased). Free previews and free folders are never locked here.
+  const isLocked = !!test?.isPaid && !test?.isFree && !test?.hasAccess && !unlocked;
 
   const sections = useMemo(() => {
     const seen = new Set<string>();
@@ -297,6 +327,42 @@ export function MockTestExam() {
 
   if (examSubmitted) {
     return <MockTestResults test={test} questionStates={questionStates} timeTaken={(test.duration * 60) - timeLeft} />;
+  }
+
+  if (isLocked) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4 py-10">
+        <div className="bg-card border border-card-border rounded-2xl max-w-md w-full p-8 text-center">
+          <div className="mx-auto mb-4 w-14 h-14 rounded-full bg-amber-100 flex items-center justify-center">
+            <Lock className="h-7 w-7 text-amber-600" />
+          </div>
+          <h2 className="font-serif text-2xl font-bold mb-1">{test.title}</h2>
+          <p className="text-muted-foreground mb-4">
+            This is part of the <span className="font-medium text-foreground">{test.section}</span> premium pack.
+            {test.folderDescription ? ` ${test.folderDescription}` : ""}
+          </p>
+          <div className="flex items-center justify-center gap-2 mb-6 text-sm text-muted-foreground">
+            <CheckCircle2 className="h-4 w-4 text-green-600" />
+            <span>Free previews and unlocked tests stay open. Pay to unlock every test in this folder.</span>
+          </div>
+          <Button onClick={handleUnlock} disabled={buying} className="w-full mb-3">
+            {buying ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Crown className="h-4 w-4 mr-2" />
+            )}
+            {buying
+              ? "Processing..."
+              : test.price
+                ? `Unlock ${test.section} for ₹${Math.round(test.price / 100)}`
+                : "Unlock this pack"}
+          </Button>
+          <Link href="/mock-tests" className="block text-sm text-muted-foreground hover:text-foreground">
+            Back to mock tests
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   if (!examStarted) {

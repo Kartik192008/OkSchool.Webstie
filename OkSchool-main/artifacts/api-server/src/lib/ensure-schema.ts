@@ -40,6 +40,35 @@ const ensureStatements = [
 
   `CREATE UNIQUE INDEX IF NOT EXISTS "payments_razorpay_payment_id_uq" ON "payments" ("razorpay_payment_id")`,
 
+  // Premium mock-test folders
+  `ALTER TABLE "mock_tests" ADD COLUMN IF NOT EXISTS "is_free" integer NOT NULL DEFAULT 0`,
+  `CREATE TABLE IF NOT EXISTS "mock_test_folders" (
+    "id" serial PRIMARY KEY,
+    "section" text NOT NULL,
+    "title" text NOT NULL DEFAULT '',
+    "description" text NOT NULL DEFAULT '',
+    "is_paid" integer NOT NULL DEFAULT 0,
+    "price" integer NOT NULL DEFAULT 0,
+    "created_at" timestamp NOT NULL DEFAULT NOW(),
+    "updated_at" timestamp NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "mock_test_folders_section_uq" ON "mock_test_folders" ("section")`,
+  `CREATE TABLE IF NOT EXISTS "mock_folder_purchases" (
+    "id" serial PRIMARY KEY,
+    "section" text NOT NULL,
+    "user_id" text NOT NULL,
+    "razorpay_order_id" text NOT NULL,
+    "razorpay_payment_id" text NOT NULL,
+    "razorpay_signature" text NOT NULL,
+    "amount" integer NOT NULL,
+    "currency" text NOT NULL DEFAULT 'INR',
+    "status" text NOT NULL DEFAULT 'captured',
+    "created_at" timestamp NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "mock_folder_purchases_section_user_uq" ON "mock_folder_purchases" ("section", "user_id")`,
+  `CREATE INDEX IF NOT EXISTS "mock_folder_purchases_user_idx" ON "mock_folder_purchases" ("user_id")`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "mock_folder_purchases_razorpay_payment_id_uq" ON "mock_folder_purchases" ("razorpay_payment_id")`,
+
   // full-text-ish search support (pg_trgm) for ILIKE '%q%' queries
   `CREATE EXTENSION IF NOT EXISTS pg_trgm`,
   `CREATE INDEX IF NOT EXISTS "documents_title_trgm_idx" ON "documents" USING gin ("title" gin_trgm_ops)`,

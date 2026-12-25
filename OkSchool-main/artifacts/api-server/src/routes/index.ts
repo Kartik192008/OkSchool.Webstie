@@ -8,6 +8,7 @@ import visitsRouter from "./visits"
 import paymentsRouter from "./payments"
 import historyRouter from "./history"
 import prerenderRouter from "./prerender"
+import mockTestFoldersRouter from "./mock-test-folders"
 
 const router: IRouter = Router()
 
@@ -20,6 +21,7 @@ router.use(visitsRouter)
 router.use(paymentsRouter)
 router.use(historyRouter)
 router.use(prerenderRouter)
+router.use(mockTestFoldersRouter)
 router.use(require('./reference-notes'))
 
 export default router

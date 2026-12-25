@@ -3,5 +3,7 @@ export * from "./reference_notes";
 export * from "./amazon_products";
 export * from "./mock_tests";
 export * from "./mock_test_results";
+export * from "./mock_test_folders";
+export * from "./mock_folder_purchases";
 export * from "./payments";
 export * from "./users";

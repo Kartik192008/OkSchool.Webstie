@@ -125,6 +125,8 @@ export interface MockTest {
   userId?: string | null;
   /** 1 if user-generated, 0 if admin-created */
   isUserGenerated?: number;
+  /** 1 = free preview test inside a paid folder */
+  isFree?: number;
   createdAt: string;
 }
 
@@ -170,7 +172,50 @@ export interface MockTestPatch {
   correctMarks?: number;
   incorrectMarks?: number;
   unattemptedMarks?: number;
+  isFree?: number;
   questions?: Question[];
+}
+
+export interface MockTestFolder {
+  id: number;
+  section: string;
+  title: string;
+  description: string;
+  isPaid?: number;
+  price?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MockTestFolderInput {
+  section: string;
+  title?: string;
+  description?: string;
+  isPaid?: number;
+  price?: number;
+}
+
+export interface MockFolderPurchase {
+  id: number;
+  section: string;
+  userId: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+  amount: number;
+  currency: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface MockFolderPurchaseItem {
+  id: number;
+  section: string;
+  amount: number;
+  currency: string;
+  status: string;
+  razorpayPaymentId: string;
+  createdAt: string;
 }
 
 export interface MockTestDetail {
@@ -189,8 +234,16 @@ export interface MockTestDetail {
   incorrectMarks: number;
   /** Marks for an unattempted question */
   unattemptedMarks: number;
+  /** 1 = free preview test inside a paid folder */
+  isFree?: number;
   createdAt: string;
   questions: Question[];
+  /** Premium-folder access flags, set by the API when the test lives in a paid folder */
+  isPaid?: boolean;
+  isLocked?: boolean;
+  price?: number;
+  hasAccess?: boolean;
+  folderDescription?: string;
 }
 
 export interface SectionCount {

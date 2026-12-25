@@ -301,6 +301,7 @@ export const ListMockTestsResponseItem = zod.object({
   "unattemptedMarks": zod.number().describe('Marks for an unattempted question'),
   "userId": zod.string().nullish().describe('User ID if user-generated'),
   "isUserGenerated": zod.number().optional().describe('1 if user-generated, 0 if admin-created'),
+  "isFree": zod.number().optional().describe('1 = free preview test inside a paid folder'),
   "createdAt": zod.coerce.date()
 })
 export const ListMockTestsResponse = zod.array(ListMockTestsResponseItem)
@@ -322,6 +323,7 @@ export const CreateMockTestBody = zod.object({
   "correctMarks": zod.number().optional().describe('Marks for correct answer'),
   "incorrectMarks": zod.number().optional().describe('Marks for incorrect answer'),
   "unattemptedMarks": zod.number().optional().describe('Marks for unattempted question'),
+  "isFree": zod.number().optional().describe('1 = free preview test inside a paid folder'),
   "questions": zod.array(zod.object({
   "id": zod.number().optional(),
   "question": zod.string(),
@@ -404,6 +406,7 @@ export const UpdateMockTestBody = zod.object({
   "correctMarks": zod.number().optional(),
   "incorrectMarks": zod.number().optional(),
   "unattemptedMarks": zod.number().optional(),
+  "isFree": zod.number().optional().describe('1 = free preview test inside a paid folder'),
   "questions": zod.array(zod.object({
   "id": zod.number().optional(),
   "question": zod.string(),
@@ -714,6 +717,93 @@ export const UpdateReferenceNoteParams = zod.object({
 
 export const DeleteReferenceNoteParams = zod.object({
   "id": zod.coerce.number().int().positive()
+})
+
+
+/**
+ * @summary Manage mock-test folders (premium bundles keyed by section)
+ */
+export const MockTestFolderResponse = zod.object({
+  "id": zod.number(),
+  "section": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "isPaid": zod.number().optional(),
+  "price": zod.number().optional(),
+  "createdAt": zod.coerce.date().optional(),
+  "updatedAt": zod.coerce.date().optional()
+})
+export const ListMockTestFoldersResponse = zod.array(MockTestFolderResponse)
+
+export const UpsertMockTestFolderBody = zod.object({
+  "section": zod.string().min(1),
+  "title": zod.string().optional(),
+  "description": zod.string().optional(),
+  "isPaid": zod.number().optional(),
+  "price": zod.number().optional()
+})
+
+export const GetMockTestFolderParams = zod.object({
+  "section": zod.string().min(1)
+})
+
+export const DeleteMockTestFolderParams = zod.object({
+  "section": zod.string().min(1)
+})
+
+
+/**
+ * @summary Purchase a paid mock-test folder via Razorpay
+ */
+export const CreateMockFolderOrderBody = zod.object({
+  "section": zod.string().min(1),
+  "userId": zod.string().min(1)
+})
+
+export const CreateMockFolderOrderResponse = zod.object({
+  "order_id": zod.string(),
+  "amount": zod.number(),
+  "currency": zod.string(),
+  "key": zod.string()
+})
+
+export const VerifyMockFolderPaymentBody = zod.object({
+  "razorpay_order_id": zod.string(),
+  "razorpay_payment_id": zod.string(),
+  "razorpay_signature": zod.string(),
+  "section": zod.string().min(1),
+  "userId": zod.string().min(1),
+  "amount": zod.number().optional()
+})
+
+export const MockFolderPurchaseResponse = zod.object({
+  "id": zod.number(),
+  "section": zod.string(),
+  "userId": zod.string(),
+  "razorpayPaymentId": zod.string(),
+  "amount": zod.number(),
+  "currency": zod.string(),
+  "status": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Folder purchase history for a user
+ */
+export const ListUserMockFolderPurchasesResponseItem = zod.object({
+  "id": zod.number(),
+  "section": zod.string(),
+  "amount": zod.number(),
+  "currency": zod.string(),
+  "status": zod.string(),
+  "razorpayPaymentId": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+export const ListUserMockFolderPurchasesResponse = zod.array(ListUserMockFolderPurchasesResponseItem)
+
+export const GetUserMockFolderPurchasesParams = zod.object({
+  "userId": zod.string().min(1)
 })
 
 

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { Receipt, Calendar, CreditCard, FileText } from "lucide-react";
+import { Receipt, Calendar, CreditCard, FileText, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/lib/supabase";
@@ -18,8 +18,32 @@ interface PurchaseItem {
   documentThumbnailUrl?: string | null;
 }
 
+interface FolderPurchase {
+  id: number;
+  section: string;
+  amount: number;
+  currency: string;
+  status: string;
+  razorpayPaymentId: string;
+  createdAt: string;
+}
+
+interface HistoryItem {
+  kind: "document" | "folder";
+  id: number;
+  amount: number;
+  currency: string;
+  status: string;
+  razorpayPaymentId: string;
+  createdAt: string;
+  documentId?: number;
+  documentTitle?: string | null;
+  documentThumbnailUrl?: string | null;
+  section?: string;
+}
+
 export function PurchaseHistory() {
-  const [purchases, setPurchases] = useState<PurchaseItem[]>([]);
+  const [items, setItems] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   const getUserId = async (): Promise<string | null> => {
@@ -39,11 +63,49 @@ export function PurchaseHistory() {
         return;
       }
       try {
-        const res = await fetch(`${API_BASE}/api/payments/history/${encodeURIComponent(userId)}`);
-        if (res.ok) {
-          const data = await res.json();
-          setPurchases(data);
+        const [docsRes, foldersRes] = await Promise.all([
+          fetch(`${API_BASE}/api/payments/history/${encodeURIComponent(userId)}`),
+          fetch(
+            `${API_BASE}/api/mock-test-folders/purchases/${encodeURIComponent(userId)}`,
+            { headers: { Authorization: `Bearer ${(await supabase.auth.getSession()).data?.session?.access_token ?? ""}` } }
+          ),
+        ]);
+
+        const merged: HistoryItem[] = [];
+        if (docsRes.ok) {
+          const docs: PurchaseItem[] = await docsRes.json();
+          for (const d of docs) {
+            merged.push({
+              kind: "document",
+              id: d.id,
+              amount: d.amount,
+              currency: d.currency,
+              status: d.status,
+              razorpayPaymentId: d.razorpayPaymentId,
+              createdAt: d.createdAt,
+              documentId: d.documentId,
+              documentTitle: d.documentTitle,
+              documentThumbnailUrl: d.documentThumbnailUrl,
+            });
+          }
         }
+        if (foldersRes.ok) {
+          const folders: FolderPurchase[] = await foldersRes.json();
+          for (const f of folders) {
+            merged.push({
+              kind: "folder",
+              id: f.id,
+              amount: f.amount,
+              currency: f.currency,
+              status: f.status,
+              razorpayPaymentId: f.razorpayPaymentId,
+              createdAt: f.createdAt,
+              section: f.section,
+            });
+          }
+        }
+        merged.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        setItems(merged);
       } catch {
         // ignore
       } finally {
@@ -68,19 +130,23 @@ export function PurchaseHistory() {
             <div key={i} className="bg-card border border-card-border rounded-xl p-5 animate-pulse h-24" />
           ))}
         </div>
-      ) : purchases.length === 0 ? (
+      ) : items.length === 0 ? (
         <div className="text-center py-16">
           <Receipt className="h-14 w-14 text-muted-foreground/40 mx-auto mb-4" />
           <h3 className="font-serif text-xl font-medium text-foreground mb-1">No purchases yet</h3>
-          <p className="text-muted-foreground text-sm mb-4">Your document purchases will appear here.</p>
+          <p className="text-muted-foreground text-sm mb-4">Your document and premium mock-test purchases will appear here.</p>
           <Link href="/"><Button>Browse Documents</Button></Link>
         </div>
       ) : (
         <div className="space-y-4">
-          {purchases.map((item) => (
-            <div key={item.id} className="bg-card border border-card-border rounded-xl p-5 hover:shadow-md transition-shadow">
+          {items.map((item) => (
+            <div key={`${item.kind}-${item.id}`} className="bg-card border border-card-border rounded-xl p-5 hover:shadow-md transition-shadow">
               <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                {item.documentThumbnailUrl ? (
+                {item.kind === "folder" ? (
+                  <div className="w-16 h-20 rounded-md border border-border bg-amber-50 flex items-center justify-center shrink-0">
+                    <Crown className="h-6 w-6 text-amber-600" />
+                  </div>
+                ) : item.documentThumbnailUrl ? (
                   <img src={item.documentThumbnailUrl} alt={item.documentTitle || "Document"} className="w-16 h-20 object-cover rounded-md border border-border shrink-0" />
                 ) : (
                   <div className="w-16 h-20 rounded-md border border-border bg-muted flex items-center justify-center shrink-0">
@@ -89,7 +155,14 @@ export function PurchaseHistory() {
                 )}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <h3 className="font-semibold truncate">{item.documentTitle || `Document #${item.documentId}`}</h3>
+                    {item.kind === "folder" ? (
+                      <h3 className="font-semibold truncate flex items-center gap-2">
+                        <Crown className="h-4 w-4 text-amber-600 shrink-0" />
+                        {item.section} Mock Tests (Premium)
+                      </h3>
+                    ) : (
+                      <h3 className="font-semibold truncate">{item.documentTitle || `Document #${item.documentId}`}</h3>
+                    )}
                     <Badge className={item.status === "captured" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"}>{item.status}</Badge>
                   </div>
                   <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1 flex-wrap">
@@ -99,9 +172,15 @@ export function PurchaseHistory() {
                 </div>
                 <div className="flex flex-col items-end gap-2">
                   <div className="text-xl font-bold">₹{item.amount / 100}</div>
-                  <Link href={`/study-material/${item.documentId}`}>
-                    <Button size="sm" variant="outline">Open</Button>
-                  </Link>
+                  {item.kind === "document" ? (
+                    <Link href={`/study-material/${item.documentId}`}>
+                      <Button size="sm" variant="outline">Open</Button>
+                    </Link>
+                  ) : (
+                    <Link href="/mock-tests">
+                      <Button size="sm" variant="outline">View</Button>
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>
