@@ -4,6 +4,7 @@ import { Clock, AlertCircle, Maximize2, Minimize2, Layout, List, Lock, Crown, Ch
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useQueryClient } from "@tanstack/react-query";
+import { ZoomableImage } from "@/components/ZoomableImage";
 import { useGetMockTest } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { useExamTimer } from "@/hooks/useExamTimer";
@@ -37,6 +38,7 @@ export function MockTestExam() {
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
   const [unlocked, setUnlocked] = useState(false);
   const [buying, setBuying] = useState(false);
+  const [isPaletteOpen, setIsPaletteOpen] = useState(true);
   const { toast } = useToast();
   const qc = useQueryClient();
 
@@ -374,7 +376,7 @@ export function MockTestExam() {
   const statusCounts = getStatusCounts();
 
   return (
-    <div className={`min-h-screen bg-background ${isFullscreen ? "fixed inset-0 z-[60]" : ""}`}>
+    <div className={`min-h-screen bg-background overflow-y-auto ${isFullscreen ? "fixed inset-0 z-[60] h-screen" : ""}`}>
       {/* Header */}
       <header className="bg-card border-b border-card-border sticky top-0 z-10">
         <div className="container mx-auto px-4 py-3">
@@ -396,6 +398,14 @@ export function MockTestExam() {
               </Button>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsPaletteOpen((prev) => !prev)}
+                className="lg:hidden text-xs h-8 px-2"
+              >
+                {isPaletteOpen ? "Hide Palette" : "Questions"}
+              </Button>
               {sections.length > 1 && (
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" onClick={() => setSelectedSection(null)} className={!selectedSection ? "bg-primary text-primary-foreground" : ""}>All</Button>
@@ -423,7 +433,7 @@ export function MockTestExam() {
         <div className="grid lg:grid-cols-3 gap-6">
           {/* Question Panel */}
             <div className="lg:col-span-2">
-              <div className="bg-card border border-card-border rounded-xl p-6 max-h-[calc(100dvh-170px)] overflow-y-auto">
+              <div className="bg-card border border-card-border rounded-xl p-4 md:p-6">
               {selectedSection && (
                 <div className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
                   <List className="h-4 w-4" />
@@ -442,14 +452,13 @@ export function MockTestExam() {
               <div className="mb-6">
                 <h2 className="text-lg font-medium mb-4">{currentQuestion.question}</h2>
                 {currentQuestion.questionImage && (
-                  <div className="relative mb-4">
-                      <img
-                        src={currentQuestion.questionImage}
-                        alt="Question"
-                        className="max-w-full max-h-[55vh] object-contain rounded-lg mb-4"
-                        loading="lazy"
-                        onError={(e) => { (e.target as HTMLImageElement).src = ""; }}
-                      />
+                  <div className="relative mb-4 flex justify-center">
+                    <ZoomableImage
+                      src={currentQuestion.questionImage}
+                      alt="Question"
+                      className="max-w-full max-h-[55vh] object-contain rounded-lg"
+                      lazy
+                    />
                   </div>
                 )}
               </div>
@@ -521,9 +530,9 @@ export function MockTestExam() {
             </div>
           </div>
 
-          {/* Question Palette */}
-          <div className="lg:col-span-1">
-            <div className="bg-card border border-card-border rounded-xl p-4 sticky top-20">
+          {/* Question Palette - hidden on phones until toggled; always visible on desktop */}
+          <div className={`lg:col-span-1 ${isPaletteOpen ? "block" : "hidden"}`}>
+            <div className="bg-card border border-card-border rounded-xl p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-120px)] lg:overflow-y-auto">
               <h3 className="font-semibold mb-4">Question Palette</h3>
 
               {/* Legend */}

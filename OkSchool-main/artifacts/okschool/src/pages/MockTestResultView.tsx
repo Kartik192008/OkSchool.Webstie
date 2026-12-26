@@ -10,6 +10,7 @@ import { supabase } from "@/lib/supabase";
 import { API_BASE } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { downloadMockTestPdf } from "@/lib/mockTestPdf";
+import { ZoomableImage } from "@/components/ZoomableImage";
 
 export function MockTestResultView() {
   const { id } = useParams<{ id: string }>();
@@ -231,11 +232,14 @@ export function MockTestResultView() {
                 <p className="font-medium mb-3">{question.question}</p>
 
                 {question.questionImage && (
-                  <img
-                    src={question.questionImage}
-                    alt="Question"
-                    className="max-w-full h-auto rounded-lg mb-3"
-                  />
+                  <div className="mb-3 flex justify-center">
+                    <ZoomableImage
+                      src={question.questionImage}
+                      alt="Question"
+                      className="max-w-full h-auto rounded-lg"
+                      lazy
+                    />
+                  </div>
                 )}
 
                 <div className="space-y-2 mb-3">

@@ -33,7 +33,7 @@ type Rgb = [number, number, number];
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
-const MARGIN = 48;
+const MARGIN = 40;
 const CONTENT_W = PAGE_W - MARGIN * 2;
 
 const INK: Rgb = [38, 38, 38];
@@ -42,7 +42,7 @@ const GREEN: Rgb = [21, 128, 61];
 const RED: Rgb = [185, 28, 28];
 const GRAY: Rgb = [55, 65, 81];
 
-const LH = 15;
+const LH = 14;
 
 function formatTime(seconds: number) {
   const s = Math.max(0, Math.round(seconds));
@@ -87,7 +87,6 @@ async function loadImage(url?: string | null): Promise<{ data: string; format: s
     let data = dataUrl;
     let format: "PNG" | "JPEG" = dataUrl.startsWith("data:image/png") ? "PNG" : "JPEG";
     if (!/^data:image\/(png|jpe?g)/i.test(dataUrl)) {
-      // jsPDF only embeds PNG/JPEG — convert anything else (webp, gif, ...) via canvas.
       const img = new Image();
       await new Promise<void>((resolve, reject) => {
         img.onload = () => resolve();
@@ -122,53 +121,55 @@ export async function downloadMockTestPdf(input: MockTestPdfInput): Promise<void
   let y = MARGIN;
 
   const ensureSpace = (h: number) => {
-    if (y + h > PAGE_H - MARGIN - 14) {
+    if (y + h > PAGE_H - MARGIN - 20) {
       doc.addPage();
       y = MARGIN;
     }
   };
 
-  // ── Header ────────────────────────────────────────────────────────────
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(20);
-  doc.setTextColor(INK[0], INK[1], INK[2]);
-  doc.text("OkSchool - Mock Test Report", MARGIN, y);
-  y += 24;
+  // Try loading logo
+  const logoImg = await loadImage("/logo.png").catch(() => null);
 
+  // ── Header ────────────────────────────────────────────────────────────
+  if (logoImg) {
+    try {
+      doc.addImage(logoImg.data, logoImg.format, MARGIN, y - 2, 28, 28);
+    } catch {}
+  }
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  doc.setTextColor(INK[0], INK[1], INK[2]);
+  doc.text("OkSchool - Test Report", logoImg ? MARGIN + 36 : MARGIN, y + 16);
+  y += 32;
+
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(14);
   const titleLines: string[] = doc.splitTextToSize(input.title, CONTENT_W);
-  titleLines.forEach((line: string) => {
+  for (const line of titleLines) {
+    ensureSpace(18);
     doc.text(line, MARGIN, y);
     y += 18;
-  });
-  y += 2;
+  }
+  y += 4;
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
+  doc.setFontSize(9);
   doc.setTextColor(MUTED[0], MUTED[1], MUTED[2]);
   const meta = [
     input.section ? `Section: ${input.section}` : null,
     `Date: ${input.date ?? new Date().toLocaleDateString()}`,
-    `Duration: ${input.duration ?? "-"} minutes`,
+    `Duration: ${input.duration ?? "-"} mins`,
     `Time Taken: ${formatTime(input.timeTaken)}`,
   ].filter(Boolean) as string[];
-  for (const line of meta) {
-    doc.text(line, MARGIN, y);
-    y += 14;
-  }
-  y += 8;
+  doc.text(meta.join("  |  "), MARGIN, y);
+  y += 22;
 
   // ── Result summary boxes ──────────────────────────────────────────────
-  ensureSpace(80);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  doc.setTextColor(INK[0], INK[1], INK[2]);
-  doc.text("Result Summary", MARGIN, y);
-  y += 14;
-
+  ensureSpace(60);
   const gap = 8;
   const boxW = (CONTENT_W - gap * 3) / 4;
-  const boxH = 54;
+  const boxH = 46;
   const boxes: Array<{ label: string; value: string; fill: Rgb; border: Rgb; text: Rgb }> = [
     { label: "Total Score", value: `${input.totalScore} / ${input.maxScore}`, fill: [240, 253, 244], border: [187, 247, 208], text: GREEN },
     { label: "Correct", value: String(input.correct), fill: [239, 246, 255], border: [219, 234, 254], text: [29, 78, 216] },
@@ -179,51 +180,20 @@ export async function downloadMockTestPdf(input: MockTestPdfInput): Promise<void
     const x = MARGIN + i * (boxW + gap);
     doc.setFillColor(box.fill[0], box.fill[1], box.fill[2]);
     doc.setDrawColor(box.border[0], box.border[1], box.border[2]);
-    doc.roundedRect(x, y, boxW, boxH, 5, 5, "FD");
+    doc.roundedRect(x, y, boxW, boxH, 4, 4, "FD");
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(13);
+    doc.setFontSize(11);
     doc.setTextColor(box.text[0], box.text[1], box.text[2]);
-    doc.text(box.value, x + boxW / 2, y + 26, { align: "center" });
+    doc.text(box.value, x + boxW / 2, y + 20, { align: "center" });
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.text(box.label, x + boxW / 2, y + 42, { align: "center" });
+    doc.setFontSize(7.5);
+    doc.text(box.label, x + boxW / 2, y + 34, { align: "center" });
   });
-  y += boxH + 10;
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.setTextColor(MUTED[0], MUTED[1], MUTED[2]);
-  doc.text(
-    `Scoring: +${input.correctMarks} correct / ${input.incorrectMarks >= 0 ? "+" : ""}${input.incorrectMarks} incorrect / ${input.unattemptedMarks} unattempted`,
-    MARGIN,
-    y
-  );
-  y += 24;
-
-  // ── Answer key ────────────────────────────────────────────────────────
-  ensureSpace(60);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  doc.setTextColor(INK[0], INK[1], INK[2]);
-  doc.text("Answer Key", MARGIN, y);
-  y += 18;
-
-  const colW = CONTENT_W / 4;
-  input.questions.forEach((q, i) => {
-    if (i % 4 === 0) y += 18;
-    const x = MARGIN + (i % 4) * colW;
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.setTextColor(INK[0], INK[1], INK[2]);
-    doc.text(`Q${i + 1}`, x, y);
-    doc.setTextColor(GREEN[0], GREEN[1], GREEN[2]);
-    doc.text(String(q.correctAnswer ?? "-"), x + 22, y);
-  });
-  if (input.questions.length % 4 !== 0) y += 18;
-  y += 10;
+  y += boxH + 16;
 
   // ── Questions, options, images and solutions ─────────────────────────
-  doc.setFontSize(14);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
   doc.setTextColor(INK[0], INK[1], INK[2]);
   doc.text("Questions & Solutions", MARGIN, y);
   y += 18;
@@ -234,10 +204,11 @@ export async function downloadMockTestPdf(input: MockTestPdfInput): Promise<void
     const correct = String(q.correctAnswer ?? "").toUpperCase();
     const isCorrect = selected === correct;
 
-    ensureSpace(90);
+    ensureSpace(100);
+
     // Question heading + status
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
+    doc.setFontSize(11);
     doc.setTextColor(INK[0], INK[1], INK[2]);
     doc.text(`Question ${i + 1}`, MARGIN, y);
 
@@ -248,21 +219,21 @@ export async function downloadMockTestPdf(input: MockTestPdfInput): Promise<void
         statusText = "Correct";
         statusColor = GREEN;
       } else {
-        statusText = `Incorrect - you chose ${selected}`;
+        statusText = `Incorrect (chose ${selected})`;
         statusColor = RED;
       }
     }
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
+    doc.setFontSize(9);
     doc.setTextColor(statusColor[0], statusColor[1], statusColor[2]);
     doc.text(statusText, PAGE_W - MARGIN, y, { align: "right" });
-    y += 16;
+    y += 14;
 
-    // Question text
-    const questionLines = doc.splitTextToSize(q.question || `Question ${i + 1}`, CONTENT_W);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(11);
+    // Question text (explicitly set font before splitTextToSize so wrap is correct)
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
     doc.setTextColor(INK[0], INK[1], INK[2]);
+    const questionLines: string[] = doc.splitTextToSize(q.question || `Question ${i + 1}`, CONTENT_W);
     for (const line of questionLines) {
       ensureSpace(LH);
       doc.text(line, MARGIN, y);
@@ -274,14 +245,14 @@ export async function downloadMockTestPdf(input: MockTestPdfInput): Promise<void
     if (q.questionImage) {
       const img = await loadImage(q.questionImage);
       if (img) {
-        const maxW = 380;
+        const maxW = 340;
         const scale = Math.min(1, maxW / img.w);
         const w = img.w * scale;
         const h = img.h * scale;
-        ensureSpace(h + 16);
+        ensureSpace(h + 12);
         const x = (PAGE_W - w) / 2;
         doc.addImage(img.data, img.format, x, y, w, h);
-        y += h + 12;
+        y += h + 10;
       }
     }
 
@@ -293,61 +264,66 @@ export async function downloadMockTestPdf(input: MockTestPdfInput): Promise<void
       { id: "D", text: q.optionD ?? "" },
     ];
     for (const opt of options) {
+      if (!opt.text) continue;
       const isCorrectOption = opt.id === correct;
       const isSelected = opt.id === selected;
-      const lines = doc.splitTextToSize(opt.text, CONTENT_W - 140);
-      const h = lines.length * LH;
-      ensureSpace(h + 6);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      const optLines: string[] = doc.splitTextToSize(opt.text, CONTENT_W - 130);
+      const h = optLines.length * 13;
+      ensureSpace(h + 4);
 
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(10);
       doc.setTextColor(INK[0], INK[1], INK[2]);
       doc.text(`${opt.id}.`, MARGIN, y);
 
       doc.setFont("helvetica", "normal");
-      for (const line of lines) {
+      for (const line of optLines) {
         doc.text(line, MARGIN + 16, y);
-        y += LH;
+        y += 13;
       }
 
       if (isCorrectOption) {
         doc.setTextColor(GREEN[0], GREEN[1], GREEN[2]);
         doc.setFont("helvetica", "bold");
-        doc.text(isSelected ? "- your answer" : "- correct answer", PAGE_W - MARGIN, y - LH + 4, { align: "right" });
+        doc.text(isSelected ? "✓ your answer" : "✓ correct answer", PAGE_W - MARGIN, y - 13, { align: "right" });
       } else if (isSelected) {
         doc.setTextColor(RED[0], RED[1], RED[2]);
         doc.setFont("helvetica", "bold");
-        doc.text("- your answer", PAGE_W - MARGIN, y - LH + 4, { align: "right" });
+        doc.text("✗ your answer", PAGE_W - MARGIN, y - 13, { align: "right" });
       }
-      y += 4;
+      y += 2;
     }
+    y += 4;
 
     // Solution box
     if (q.solution) {
-      const solLines: string[] = doc.splitTextToSize(q.solution, CONTENT_W - 28);
-      const boxH = 34 + solLines.length * 14;
-      ensureSpace(boxH + 8);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      const solLines: string[] = doc.splitTextToSize(q.solution, CONTENT_W - 24);
+      const boxH = 26 + solLines.length * 13;
+      ensureSpace(boxH + 6);
       doc.setFillColor(239, 246, 255);
       doc.setDrawColor(219, 234, 254);
-      doc.roundedRect(MARGIN, y, CONTENT_W, boxH, 4, 4, "FD");
+      doc.roundedRect(MARGIN, y, CONTENT_W, boxH, 3, 3, "FD");
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(9);
       doc.setTextColor(29, 78, 216);
-      doc.text("SOLUTION", MARGIN + 12, y + 16);
+      doc.text("SOLUTION:", MARGIN + 10, y + 14);
       doc.setFont("helvetica", "normal");
       doc.setTextColor(30, 64, 175);
       solLines.forEach((line: string, idx: number) => {
-        doc.text(line, MARGIN + 12, y + 32 + idx * 14);
+        doc.text(line, MARGIN + 10, y + 28 + idx * 13);
       });
-      y += boxH + 10;
+      y += boxH + 8;
     }
 
     // Divider between questions
     if (i < input.questions.length - 1) {
-      ensureSpace(30);
+      ensureSpace(20);
       doc.setDrawColor(229, 231, 235);
       doc.line(MARGIN, y, PAGE_W - MARGIN, y);
-      y += 18;
+      y += 14;
     }
   }
 
@@ -358,7 +334,7 @@ export async function downloadMockTestPdf(input: MockTestPdfInput): Promise<void
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(150, 150, 150);
-    doc.text("Generated by OkSchool", MARGIN, PAGE_H - 20);
+    doc.text("Generated by OkSchool — www.okschool.com", MARGIN, PAGE_H - 20);
     doc.text(`${p} / ${pageCount}`, PAGE_W - MARGIN, PAGE_H - 20, { align: "right" });
   }
 

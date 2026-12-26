@@ -1,10 +1,10 @@
-import { useState } from "react";
 import { CheckCircle, XCircle, Clock, FileDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { downloadMockTestPdf } from "@/lib/mockTestPdf";
+import { ZoomableImage } from "@/components/ZoomableImage";
 
 interface MockTestResultsProps {
   test: any;
@@ -147,11 +147,14 @@ export function MockTestResults({ test, questionStates, timeTaken }: MockTestRes
                 <p className="font-medium mb-3">{question.question}</p>
 
                 {question.questionImage && (
-                  <img
-                    src={question.questionImage}
-                    alt="Question"
-                    className="max-w-full h-auto rounded-lg mb-3"
-                  />
+                  <div className="mb-3 flex justify-center">
+                    <ZoomableImage
+                      src={question.questionImage}
+                      alt="Question"
+                      className="max-w-full h-auto rounded-lg"
+                      lazy
+                    />
+                  </div>
                 )}
 
                 <div className="space-y-2 mb-3">
