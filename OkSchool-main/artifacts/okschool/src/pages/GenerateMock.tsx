@@ -135,6 +135,23 @@ export function GenerateMock() {
   // user-generated or admin-provided.
   const myAttempts = attempts;
 
+  // Tests that appear in history but NOT in the user's own library
+  // (e.g. admin-provided tests) — dedupe, keep the most recent attempt each,
+  // so the user can revisit them from the Library tab.
+  const retakeTests = (() => {
+    const seen = new Map<number, Attempt>();
+    for (const a of myAttempts) {
+      if (mocks.some((m) => m.id === a.mockTestId)) continue;
+      const existing = seen.get(a.mockTestId);
+      if (!existing || new Date(a.createdAt) > new Date(existing.createdAt)) {
+        seen.set(a.mockTestId, a);
+      }
+    }
+    return Array.from(seen.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  })();
+
   const handleParseJsonFile = async (file: File) => {
     setJsonFile(file);
     try {
@@ -479,46 +496,90 @@ export function GenerateMock() {
 
       {/* LIBRARY TAB */}
       {activeTab === "library" && (
-        <div className="bg-card border border-card-border rounded-xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50 border-b border-card-border">
-                <tr>
-                  <th className="text-left px-4 py-3 font-medium">Title</th>
-                  <th className="text-left px-4 py-3 font-medium">Section</th>
-                  <th className="text-left px-4 py-3 font-medium hidden sm:table-cell">Subject</th>
-                  <th className="text-left px-4 py-3 font-medium hidden sm:table-cell">Duration</th>
-                  <th className="text-left px-4 py-3 font-medium hidden sm:table-cell">Questions</th>
-                  <th className="text-right px-4 py-3 font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-card-border">
-                {isLoading ? (
-                  <tr><td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">Loading...</td></tr>
-                ) : mocks.length === 0 ? (
-                  <tr><td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">No mock tests yet. Create one from the Create Mock tab.</td></tr>
-                ) : (
-                  mocks.map((test) => (
-                    <tr key={test.id} className="hover:bg-muted/30">
-                      <td className="px-4 py-3">
-                        <Link href={`/mock-test/${test.id}`} className="font-medium text-foreground hover:text-primary">{test.title}</Link>
-                        <p className="text-xs text-muted-foreground line-clamp-1">{test.description}</p>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">{test.section}</td>
-                      <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell">{test.subject}</td>
-                      <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell">{test.duration} min</td>
-                      <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell">{test.questionCount}</td>
-                      <td className="px-4 py-3 text-right">
-                        <Button variant="ghost" size="sm" onClick={() => handleDelete(test.id)}>
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+        <div className="space-y-8">
+          {/* Your own tests */}
+          <div className="bg-card border border-card-border rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-card-border font-medium">Your Mock Tests</div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50 border-b border-card-border">
+                  <tr>
+                    <th className="text-left px-4 py-3 font-medium">Title</th>
+                    <th className="text-left px-4 py-3 font-medium">Section</th>
+                    <th className="text-left px-4 py-3 font-medium hidden sm:table-cell">Subject</th>
+                    <th className="text-left px-4 py-3 font-medium hidden sm:table-cell">Duration</th>
+                    <th className="text-left px-4 py-3 font-medium hidden sm:table-cell">Questions</th>
+                    <th className="text-right px-4 py-3 font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-card-border">
+                  {isLoading ? (
+                    <tr><td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">Loading...</td></tr>
+                  ) : mocks.length === 0 ? (
+                    <tr><td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">No mock tests yet. Create one from the Create Mock tab.</td></tr>
+                  ) : (
+                    mocks.map((test) => (
+                      <tr key={test.id} className="hover:bg-muted/30">
+                        <td className="px-4 py-3">
+                          <Link href={`/mock-test/${test.id}`} className="font-medium text-foreground hover:text-primary">{test.title}</Link>
+                          <p className="text-xs text-muted-foreground line-clamp-1">{test.description}</p>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">{test.section}</td>
+                        <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell">{test.subject}</td>
+                        <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell">{test.duration} min</td>
+                        <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell">{test.questionCount}</td>
+                        <td className="px-4 py-3 text-right">
+                          <Button variant="ghost" size="sm" onClick={() => handleDelete(test.id)}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
+
+          {/* Previously attempted (admin/official tests) */}
+          {retakeTests.length > 0 && (
+            <div className="bg-card border border-card-border rounded-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-card-border font-medium">Previously Attempted (re-visit)</div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/50 border-b border-card-border">
+                    <tr>
+                      <th className="text-left px-4 py-3 font-medium">Mock Test</th>
+                      <th className="text-left px-4 py-3 font-medium">Last Result</th>
+                      <th className="text-left px-4 py-3 font-medium hidden sm:table-cell">Date</th>
+                      <th className="text-right px-4 py-3 font-medium">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-card-border">
+                    {retakeTests.map((a) => (
+                      <tr key={a.mockTestId} className="hover:bg-muted/30">
+                        <td className="px-4 py-3">
+                          <Link href={`/mock-test/${a.mockTestId}`} className="font-medium text-foreground hover:text-primary">
+                            {a.title || `Mock #${a.mockTestId}`}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="font-medium">{a.score}</span>
+                          <span className="text-muted-foreground"> / {a.maxScore}</span>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell">{new Date(a.createdAt).toLocaleDateString()}</td>
+                        <td className="px-4 py-3 text-right">
+                          <Link href={`/mock-test/${a.mockTestId}`}>
+                            <Button variant="outline" size="sm">Re-visit</Button>
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
