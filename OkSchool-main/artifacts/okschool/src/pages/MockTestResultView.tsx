@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "wouter";
-import { CheckCircle, XCircle, Clock, ArrowLeft, Printer } from "lucide-react";
+import { CheckCircle, XCircle, Clock, ArrowLeft, Printer, FileDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
 import { supabase } from "@/lib/supabase";
 import { API_BASE } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
+import { downloadMockTestPdf } from "@/lib/mockTestPdf";
 
 export function MockTestResultView() {
   const { id } = useParams<{ id: string }>();
@@ -15,6 +17,8 @@ export function MockTestResultView() {
   const [data, setData] = useState<{ result: any; test: any } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     let mounted = true;
@@ -83,6 +87,33 @@ export function MockTestResultView() {
     return { correct: c, incorrect: i, unattempted: u, totalScore: total, maxScore: questions.length * cm, correctMarks: cm, incorrectMarks: im, unattemptedMarks: um };
   })();
 
+  const handleDownloadPdf = async () => {
+    setDownloadingPdf(true);
+    try {
+      await downloadMockTestPdf({
+        title: test.title,
+        section: test.section,
+        duration: test.duration,
+        timeTaken: result.timeTaken,
+        date: new Date(result.createdAt).toLocaleDateString(),
+        totalScore,
+        maxScore,
+        correct,
+        incorrect,
+        unattempted,
+        correctMarks,
+        incorrectMarks,
+        unattemptedMarks,
+        questions: test.questions,
+        answers: result.answers || {},
+      });
+    } catch (err: any) {
+      toast({ title: "Could not generate PDF", description: err?.message || "Please try again.", variant: "destructive" });
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   const formatTime = (seconds: number) => {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
@@ -93,11 +124,23 @@ export function MockTestResultView() {
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
-        <Link href="/generate-mock">
-          <Button variant="outline" size="sm" asChild>
-            <ArrowLeft className="h-4 w-4 mr-1" /> Back to Library
+        <div className="flex items-center gap-2">
+          <Link href="/generate-mock">
+            <Button variant="outline" size="sm" asChild>
+              <ArrowLeft className="h-4 w-4 mr-1" /> Back to Library
+            </Button>
+          </Link>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleDownloadPdf}
+            disabled={downloadingPdf}
+            className="print:hidden gap-1"
+          >
+            {downloadingPdf ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <FileDown className="h-4 w-4 mr-1" />}
+            {downloadingPdf ? "Preparing PDF..." : "Download PDF"}
           </Button>
-        </Link>
+        </div>
         <h1 className="font-serif text-3xl font-bold">Test Results</h1>
         <Button
           variant="outline"

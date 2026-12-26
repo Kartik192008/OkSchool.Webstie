@@ -1,7 +1,10 @@
-import { CheckCircle, XCircle, Clock } from "lucide-react";
+import { useState } from "react";
+import { CheckCircle, XCircle, Clock, FileDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
+import { useToast } from "@/hooks/use-toast";
+import { downloadMockTestPdf } from "@/lib/mockTestPdf";
 
 interface MockTestResultsProps {
   test: any;
@@ -10,6 +13,34 @@ interface MockTestResultsProps {
 }
 
 export function MockTestResults({ test, questionStates, timeTaken }: MockTestResultsProps) {
+  const { toast } = useToast();
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+  const handleDownloadPdf = async () => {
+    setDownloadingPdf(true);
+    try {
+      await downloadMockTestPdf({
+        title: test.title,
+        section: test.section,
+        duration: test.duration,
+        timeTaken,
+        totalScore,
+        maxScore,
+        correct,
+        incorrect,
+        unattempted,
+        correctMarks,
+        incorrectMarks,
+        unattemptedMarks,
+        questions: test.questions,
+        answers: questionStates.map((s: any) => s.selectedOption),
+      });
+    } catch (err: any) {
+      toast({ title: "Could not generate PDF", description: err?.message || "Please try again.", variant: "destructive" });
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
   const calculateScore = () => {
     let correct = 0;
     let incorrect = 0;
@@ -161,8 +192,12 @@ export function MockTestResults({ test, questionStates, timeTaken }: MockTestRes
       </div>
 
       <div className="mt-8 flex gap-3 justify-center">
+        <Button onClick={handleDownloadPdf} disabled={downloadingPdf} className="gap-2">
+          {downloadingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
+          {downloadingPdf ? "Preparing PDF..." : "Download PDF"}
+        </Button>
         <Link href="/generate-mock">
-          <Button>Back to Library</Button>
+          <Button variant="outline">Back to Library</Button>
         </Link>
       </div>
     </div>
