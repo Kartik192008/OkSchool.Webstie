@@ -19,6 +19,7 @@ import {
 } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { API_BASE } from "@/lib/api";
+import { useSEO, documentUrl } from "@/lib/seo";
 
 export function StudyMaterialDetail() {
   const { id } = useParams<{ id: string }>();
@@ -299,6 +300,32 @@ export function StudyMaterialDetail() {
 
   const canDownloadWord = !doc?.isFree ? hasPaid : true;
   const showWordLocked = !doc?.isFree && !doc?.wordFileUrl;
+
+  useSEO({
+    title: doc?.title ?? "Study Material",
+    description:
+      doc?.description ||
+      "Free study material for Class 9-12 students - download PDF free, editable Word files at low cost on OkSchool.",
+    path: doc ? documentUrl(doc.id, doc.title) : undefined,
+    image: doc?.thumbnailUrl ?? undefined,
+    type: "article",
+    noindex: !doc,
+    jsonLd: doc
+      ? {
+          "@context": "https://schema.org",
+          "@type": "LearningResource",
+          name: doc.title,
+          description: doc.description || doc.title,
+          educationalLevel: "Class 9-12",
+          learningResourceType: String(doc.category).replace(/-/g, " "),
+          isAccessibleForFree: !!doc.isFree,
+          inLanguage: "en",
+          url: `${window.location.origin}${documentUrl(doc.id, doc.title)}`,
+          provider: { "@type": "Organization", name: "OkSchool" },
+        }
+      : undefined,
+    jsonLdId: "document",
+  });
 
   if (isLoading) {
     return (

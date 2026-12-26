@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
-import { db, documentsTable, mockTestsTable } from "@workspace/db";
+import { db, documentsTable, mockTestsTable, referenceArticlesTable } from "@workspace/db";
 
 const router: IRouter = Router();
 
@@ -225,6 +225,92 @@ async function mockPage(req: any, res: any): Promise<void> {
   }
 }
 
+/** Dynamic HTML for a reference article (the full text, crawlable). */
+async function referenceArticlePage(req: any, res: any): Promise<void> {
+  try {
+    const slug = String(req.params.slug ?? "");
+    const [row] = await db
+      .select()
+      .from(referenceArticlesTable)
+      .where(eq(referenceArticlesTable.slug, slug));
+    if (!row) {
+      res.status(404);
+      sendHtml(res, await getShell());
+      return;
+    }
+
+    let pages: Array<{ heading?: string; content?: string; image?: string; imageCaption?: string; facts?: string[] }> = [];
+    try {
+      pages = JSON.parse(row.pages);
+    } catch {
+      pages = [];
+    }
+
+    const canonical = `${SITE}/references/${row.slug}`;
+
+    const sections = pages
+      .map((p, i) => {
+        const bullets = (p.facts?.length ? p.facts : [])
+          .map((f) => `<li>${esc(f)}</li>`)
+          .join("");
+        const factsBlock = bullets
+          ? `<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 16px;margin-top:16px"><strong style="font-size:13px;color:#374151">Quick facts</strong><ul style="margin:8px 0 0;padding-left:20px;font-size:14px;color:#4b5563">${bullets}</ul></div>`
+          : "";
+        const img = p.image
+          ? `<figure style="margin:16px 0"><img src="${esc(p.image)}" alt="${esc(p.heading ?? `Section ${i + 1}`)}" style="max-width:100%;border-radius:8px">${
+              p.imageCaption ? `<figcaption style="font-size:13px;color:#6b7280;margin-top:8px">${esc(p.imageCaption)}</figcaption>` : ""
+            }</figure>`
+          : "";
+        return `
+          <section style="margin-top:32px">
+            <h2 style="font-size:22px;margin:0 0 12px">${i + 1}. ${esc(p.heading ?? `Section ${i + 1}`)}</h2>
+            ${img}
+            <div style="font-size:15px;color:#1f2937">${esc(p.content ?? "")
+              .split("\n")
+              .map((line) => {
+                const trimmed = line.trim();
+                if (trimmed === "") return "<br/>";
+                if (/^[-•]\s+/.test(trimmed)) {
+                  return `<div style="padding-left:18px;margin:0 0 6px">• ${esc(trimmed.replace(/^[-•]\s+/, ""))}</div>`;
+                }
+                return `<p style="margin:0 0 10px">${esc(line)}</p>`;
+              })
+              .join("")}</div>
+            ${factsBlock}
+          </section>`;
+      })
+      .join("");
+
+    const html = render(await getShell(), {
+      title: row.title,
+      description: row.description || `${row.title} - simple, visual explanations with quick facts on OkSchool.`,
+      canonical,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        headline: row.title,
+        description: row.description || row.title,
+        keywords: row.keywords || undefined,
+        author: { "@type": "Organization", name: "OkSchool" },
+        publisher: { "@type": "Organization", name: "OkSchool", url: SITE },
+        url: canonical,
+      },
+      body: wrapBody(`
+        <p style="margin:0 0 12px"><a href="${SITE}/references" style="color:#c2410c;text-decoration:none">&larr; All reference topics</a></p>
+        <h1 style="font-size:34px;margin:0 0 8px">${esc(row.title)}</h1>
+        <p style="font-size:17px;color:#4b5563;margin:0 0 8px">${esc(row.description || "")}</p>
+        ${row.keywords ? `<p style="font-size:13px;color:#6b7280;margin:0 0 24px">Topics: ${esc(row.keywords)}</p>` : `<p style="margin-bottom:24px"></p>`}
+        ${sections}
+      `),
+    });
+
+    sendHtml(res, html);
+  } catch (err) {
+    console.error("Prerender reference article failed:", err);
+    res.status(500).json({ error: "Prerender failed" });
+  }
+}
+
 /**
  * Live sitemap generated from the database so new documents and admin mocks
  * appear automatically. Without this, a static sitemap.xml silently omits
@@ -236,6 +322,7 @@ const SITEMAP_TTL = 10 * 60 * 1000;
 const STATIC_PAGES: Array<[string, string]> = [
   ["/", "1.0"],
   ["/mock-tests", "0.9"],
+  ["/references", "0.9"],
   ["/about", "0.6"],
   ["/privacy-policy", "0.3"],
   ["/terms-of-service", "0.3"],
@@ -252,9 +339,10 @@ router.get("/sitemap.xml", async (_req, res): Promise<void> => {
       return;
     }
 
-    const [docs, mocks] = await Promise.all([
+    const [docs, mocks, refs] = await Promise.all([
       db.select().from(documentsTable),
       db.select().from(mockTestsTable),
+      db.select().from(referenceArticlesTable),
     ]);
 
     const entries: Array<[string, string]> = [...STATIC_PAGES];
@@ -268,6 +356,10 @@ router.get("/sitemap.xml", async (_req, res): Promise<void> => {
       if (Number(m.isUserGenerated) !== 0) continue;
       const slug = slugify(m.title);
       if (slug) entries.push([`/mock-test/${m.id}/${slug}`, "0.7"]);
+    }
+
+    for (const r of refs) {
+      entries.push([`/references/${r.slug}`, "0.9"]);
     }
 
     const today = new Date().toISOString().slice(0, 10);
@@ -298,5 +390,6 @@ router.get("/prerender/study-material/:id/:slug", documentPage);
 router.get("/prerender/study-material/:id", documentPage);
 router.get("/prerender/mock-test/:id/:slug", mockPage);
 router.get("/prerender/mock-test/:id", mockPage);
+router.get("/prerender/references/:slug", referenceArticlePage);
 
 export default router;

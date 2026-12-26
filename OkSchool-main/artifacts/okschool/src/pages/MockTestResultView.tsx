@@ -46,6 +46,14 @@ export function MockTestResultView() {
     return () => { mounted = false; };
   }, [resultId]);
 
+  // Personal, login-gated page - keep it out of search engines.
+  useSEO({
+    title: "My Test Results",
+    description: "Your personal mock test results on OkSchool.",
+    path: undefined,
+    noindex: true,
+  });
+
   if (isLoading) {
     return (
       <div className="container mx-auto px-4 py-10">

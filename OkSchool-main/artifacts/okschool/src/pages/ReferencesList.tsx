@@ -2,12 +2,28 @@ import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { BookOpen, Search, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useSEO } from "@/lib/seo";
 import { listArticles, type ReferenceArticleSummary } from "@/lib/referenceArticles";
 
 export function ReferencesList() {
   const [articles, setArticles] = useState<ReferenceArticleSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
+
+  useSEO({
+    title: "Reference Topics",
+    description:
+      "Simple, visual explanations of common study topics with quick facts - like a small encyclopedia. Browse reference topics on OkSchool.",
+    path: "/references",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: "OkSchool References",
+      description: "Reference topics with simple, visual explanations and quick facts.",
+      url: "https://okschool-s.onrender.com/references",
+    },
+    jsonLdId: "references-index",
+  });
 
   useEffect(() => {
     let cancelled = false;

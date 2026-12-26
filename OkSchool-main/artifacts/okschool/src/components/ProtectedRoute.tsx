@@ -37,6 +37,21 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return () => data?.subscription?.unsubscribe?.();
   }, [setLocation]);
 
+  // Keep every login-gated page out of search engines. Googlebot has no auth
+  // session, so it is redirected to /login; the meta tag additionally tells any
+  // crawler that does land here not to index the page.
+  useEffect(() => {
+    if (isAuthenticated) {
+      let el = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
+      if (!el) {
+        el = document.createElement("meta");
+        el.setAttribute("name", "robots");
+        document.head.appendChild(el);
+      }
+      el.setAttribute("content", "noindex, follow");
+    }
+  }, [isAuthenticated]);
+
   if (isLoading) {
     return (
       <div className="container mx-auto px-4 py-10">

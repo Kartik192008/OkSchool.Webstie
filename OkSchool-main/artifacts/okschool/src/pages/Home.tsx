@@ -3,10 +3,12 @@ import { useLocation } from "wouter";
 import { Search, FileText, Lock } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
 import { Link } from "wouter";
 import { API_BASE } from "@/lib/api";
 import { useSEO, documentUrl } from "@/lib/seo";
+import { listArticles, type ReferenceArticleSummary } from "@/lib/referenceArticles";
 const CATEGORIES = [
   { id: "notes", label: "Notes" },
   { id: "investigatory-projects", label: "Investigatory Projects" },
@@ -24,6 +26,7 @@ export function Home() {
   const homeTimerRef = useRef<number | null>(null);
 
   const [thumbnailBlobs, setThumbnailBlobs] = useState<Record<number, string>>({});
+  const [refTopics, setRefTopics] = useState<ReferenceArticleSummary[]>([]);
 
   useSEO({
     title: "",
@@ -48,6 +51,7 @@ export function Home() {
 
   useEffect(() => {
     fetchDocuments();
+    listArticles().then(setRefTopics);
   }, [activeTab]);
 
   useEffect(() => {
@@ -205,6 +209,25 @@ export function Home() {
           </div>
         )}
       </section>
+
+      {refTopics.length > 0 && (
+        <section className="container mx-auto px-4 py-10 bg-muted/30 rounded-2xl mb-10">
+          <h2 className="font-serif text-2xl font-bold mb-6 text-center">Popular Reference Topics</h2>
+          <div className="grid md:grid-cols-3 gap-4">
+            {refTopics.slice(0, 6).map((ref) => (
+              <Link href={`/references/${ref.slug}`} key={ref.id}>
+                <div className="bg-card p-5 rounded-xl border hover:border-primary transition-all">
+                  <h3 className="font-medium text-foreground mb-1">{ref.title}</h3>
+                  <p className="text-sm text-muted-foreground line-clamp-2">{ref.description}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+          <div className="text-center mt-8">
+            <Link href="/references"><Button variant="outline">Browse All Topics</Button></Link>
+          </div>
+        </section>
+      )}
     </div>
     </>
   );

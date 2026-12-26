@@ -4,7 +4,13 @@ import { fileURLToPath } from "node:url";
 
 const dist = path.resolve(import.meta.dirname, "..", "dist");
 const site = "https://okschool-s.onrender.com";
-const apiBase = (process.env.PRERENDER_API_URL || "https://okschool-back.onrender.com").replace(/\/$/, "");
+// Pick the API host from the build environment so it always matches where the
+// frontend points at runtime. Override explicitly with PRERENDER_API_URL.
+const apiBase = (
+  process.env.PRERENDER_API_URL ||
+  process.env.VITE_API_URL ||
+  "https://okschool-back.onrender.com"
+).replace(/\/$/, "");
 
 const esc = (v) =>
   String(v ?? "")
@@ -96,6 +102,54 @@ async function buildPage(template, { title, description, url, jsonLd, body }) {
   return html;
 }
 
+function referenceBody(article) {
+  const pages = Array.isArray(article.pages) ? article.pages : [];
+
+  const sections = pages
+    .map((p, i) => {
+      const facts = Array.isArray(p.facts) && p.facts.length
+        ? `<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 16px;margin-top:16px"><strong style="font-size:13px;color:#374151">Quick facts</strong><ul style="margin:8px 0 0;padding-left:20px;font-size:14px;color:#4b5563">${p.facts
+            .map((f) => `<li>${esc(f)}</li>`)
+            .join("")}</ul></div>`
+        : "";
+      const img = p.image
+        ? `<figure style="margin:16px 0"><img src="${esc(p.image)}" alt="${esc(p.heading ?? `Section ${i + 1}`)}" style="max-width:100%;border-radius:8px">${
+            p.imageCaption ? `<figcaption style="font-size:13px;color:#6b7280;margin-top:8px">${esc(p.imageCaption)}</figcaption>` : ""
+          }</figure>`
+        : "";
+      const content = String(p.content ?? "")
+        .split("\n")
+        .map((line) => {
+          const t = line.trim();
+          if (t === "") return "<br/>";
+          if (/^[-•]\s+/.test(t)) return `<div style="padding-left:18px;margin:0 0 6px">• ${esc(t.replace(/^[-•]\s+/, ""))}</div>`;
+          return `<p style="margin:0 0 10px">${esc(line)}</p>`;
+        })
+        .join("");
+      return `
+        <section style="margin-top:32px">
+          <h2 style="font-size:22px;margin:0 0 12px">${i + 1}. ${esc(p.heading ?? `Section ${i + 1}`)}</h2>
+          ${img}
+          <div style="font-size:15px;color:#1f2937">${content}</div>
+          ${facts}
+        </section>`;
+    })
+    .join("");
+
+  return `
+    <header style="padding:16px 24px;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;font-family:sans-serif">
+      <a href="${site}/" style="font-weight:700;font-size:18px;color:#c2410c;text-decoration:none">OkSchool</a>
+      <a href="${site}/references" style="font-size:14px;color:#555;text-decoration:none">References</a>
+    </header>
+    <main style="max-width:960px;margin:0 auto;padding:32px 24px 64px;font-family:sans-serif;line-height:1.6;color:#1f2937">
+      <p style="margin:0 0 12px"><a href="${site}/references" style="color:#c2410c;text-decoration:none">&larr; All reference topics</a></p>
+      <h1 style="font-size:34px;margin:0 0 8px">${esc(article.title)}</h1>
+      <p style="font-size:17px;color:#4b5563;margin:0 0 24px">${esc(article.description || "")}</p>
+      ${sections}
+      <p style="font-size:14px;color:#6b7280;margin-top:32px">Reference topics on OkSchool — simple, visual explanations with quick facts.</p>
+    </main>`;
+}
+
 function documentBody(doc, url) {
   const price = doc.isFree ? "Free PDF download" : `Rs. ${doc.price ?? ""}`;
   return `
@@ -136,9 +190,13 @@ async function main() {
 
   let documents = [];
   let mocks = [];
+  let references = [];
   try {
-    documents = await fetchJson(`${apiBase}/api/documents`);
-    mocks = await fetchJson(`${apiBase}/api/mock-tests`);
+    [documents, mocks, references] = await Promise.all([
+      fetchJson(`${apiBase}/api/documents`),
+      fetchJson(`${apiBase}/api/mock-tests`),
+      fetchJson(`${apiBase}/api/reference-articles`),
+    ]);
   } catch (err) {
     // Never fail the build over prerendering; a missing page only costs SEO.
     console.warn(`[prerender] could not reach API (${err.message}); skipping prerender. Build still succeeds.`);
@@ -214,7 +272,68 @@ async function main() {
     count++;
   }
 
-  console.log(`[prerender] generated ${count} pages (${documents.length} documents, ${mocks.length} public mocks)`);
+  for (const ref of references) {
+    const slug = String(ref.slug || slugify(ref.title));
+    if (!slug) continue;
+    const url = `/references/${slug}`;
+    const title = ref.title;
+
+    const html = await buildPage(template, {
+      title,
+      description: ref.description || `${title} - simple, visual explanations with quick facts on OkSchool.`,
+      url: `${site}${url}`,
+      body: referenceBody(ref),
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        headline: ref.title,
+        description: ref.description || ref.title,
+        keywords: ref.keywords || undefined,
+        author: { "@type": "Organization", name: "OkSchool" },
+        publisher: { "@type": "Organization", name: "OkSchool", url: site },
+        url: `${site}${url}`,
+      },
+    });
+
+    const baseDir = path.join(dist, "references", slug);
+    await mkdir(baseDir, { recursive: true });
+    await writeFile(path.join(baseDir, "index.html"), html, "utf8");
+    await writeFile(path.join(baseDir, `${slug}.html`), html, "utf8");
+    count++;
+  }
+
+  // The /references index page itself (crawlable landing page for the list).
+  {
+    const url = "/references";
+    const topics = references
+      .map(
+        (ref) =>
+          `<li style="margin:0 0 8px"><a href="${site}/references/${esc(ref.slug)}" style="color:#c2410c">${esc(ref.title)}</a>${
+            ref.description ? ` <span style="color:#6b7280;font-size:14px">— ${esc(ref.description)}</span>` : ""
+          }</li>`
+      )
+      .join("");
+    const html = await buildPage(template, {
+      title: "Reference Topics",
+      description:
+        "Simple, visual reference explanations of common study topics with quick facts - like a small encyclopedia on OkSchool.",
+      url: `${site}${url}`,
+      body: `
+        <header style="padding:16px 24px;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;font-family:sans-serif">
+          <a href="${site}/" style="font-weight:700;font-size:18px;color:#c2410c;text-decoration:none">OkSchool</a>
+        </header>
+        <main style="max-width:960px;margin:0 auto;padding:32px 24px 64px;font-family:sans-serif;line-height:1.6;color:#1f2937">
+          <h1 style="font-size:32px;margin:0 0 8px">Reference Topics</h1>
+          <p style="font-size:17px;color:#4b5563;margin:0 0 24px">Simple, visual explanations of common topics with quick facts - like a small encyclopedia.</p>
+          <ul style="padding-left:20px">${topics || "<li style='color:#6b7280'>No topics yet.</li>"}</ul>
+        </main>`,
+    });
+    await mkdir(path.join(dist, "references"), { recursive: true });
+    await writeFile(path.join(dist, "references", "index.html"), html, "utf8");
+    count++;
+  }
+
+  console.log(`[prerender] generated ${count} pages (${documents.length} documents, ${mocks.length} public mocks, ${references.length} references)`);
 
   await writeSitemap();
 }
