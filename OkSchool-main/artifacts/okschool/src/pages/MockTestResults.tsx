@@ -33,7 +33,7 @@ export function MockTestResults({ test, questionStates, timeTaken }: MockTestRes
         incorrectMarks,
         unattemptedMarks,
         questions: test.questions,
-        answers: questionStates.map((s: any) => s.selectedOption),
+        answers: (questionStates || []).map((s: any) => s?.selectedOption ?? null),
       });
     } catch (err: any) {
       toast({ title: "Could not generate PDF", description: err?.message || "Please try again.", variant: "destructive" });
@@ -47,7 +47,7 @@ export function MockTestResults({ test, questionStates, timeTaken }: MockTestRes
     let unattempted = 0;
 
     test.questions.forEach((question: any, index: number) => {
-      const state = questionStates[index];
+      const state = questionStates[index] || { selectedOption: null };
       if (!state.selectedOption) {
         unattempted++;
       } else if (state.selectedOption === question.correctAnswer) {
@@ -119,7 +119,7 @@ export function MockTestResults({ test, questionStates, timeTaken }: MockTestRes
 
         <div className="space-y-4">
           {test.questions.map((question: any, index: number) => {
-            const state = questionStates[index];
+            const state = questionStates[index] || { selectedOption: null };
             const isCorrect = state.selectedOption === question.correctAnswer;
             const isAttempted = state.selectedOption !== null;
 

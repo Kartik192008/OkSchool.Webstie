@@ -136,12 +136,17 @@ export function MockTestExam() {
   }, [examStarted, examSubmitted]);
 
   const handleStartExam = () => {
+    if (!visibleQuestions || visibleQuestions.length === 0) {
+      toast({ title: "No questions in this test", variant: "destructive" });
+      return;
+    }
     setExamStarted(true);
     start();
     // Mark first question as visited
     setQuestionStates((prev) => {
+      if (!prev || prev.length === 0) return prev;
       const updated = [...prev];
-      updated[0].status = "not-answered";
+      if (updated[0]) updated[0].status = "not-answered";
       return updated;
     });
   };
@@ -149,7 +154,9 @@ export function MockTestExam() {
   const handleOptionSelect = (optionId: string) => {
     setQuestionStates((prev) => {
       const updated = [...prev];
-      updated[currentQuestionIndex].selectedOption = optionId;
+      if (updated[currentQuestionIndex]) {
+        updated[currentQuestionIndex].selectedOption = optionId;
+      }
       return updated;
     });
   };
@@ -158,14 +165,16 @@ export function MockTestExam() {
     setQuestionStates((prev) => {
       const updated = [...prev];
       const current = updated[currentQuestionIndex];
-      if (current.selectedOption) {
-        current.status = "marked-answered";
-      } else {
-        current.status = "marked";
+      if (current) {
+        if (current.selectedOption) {
+          current.status = "marked-answered";
+        } else {
+          current.status = "marked";
+        }
       }
       return updated;
     });
-    if (currentQuestionIndex < (test?.questions.length ?? 0) - 1) {
+    if (currentQuestionIndex < (test?.questions?.length ?? 0) - 1) {
       setCurrentQuestionIndex((prev) => prev + 1);
       markQuestionAsVisited(currentQuestionIndex + 1);
     }
@@ -174,8 +183,10 @@ export function MockTestExam() {
   const handleClearResponse = () => {
     setQuestionStates((prev) => {
       const updated = [...prev];
-      updated[currentQuestionIndex].selectedOption = null;
-      updated[currentQuestionIndex].status = "not-answered";
+      if (updated[currentQuestionIndex]) {
+        updated[currentQuestionIndex].selectedOption = null;
+        updated[currentQuestionIndex].status = "not-answered";
+      }
       return updated;
     });
   };
@@ -184,14 +195,16 @@ export function MockTestExam() {
     setQuestionStates((prev) => {
       const updated = [...prev];
       const current = updated[currentQuestionIndex];
-      if (current.selectedOption) {
-        current.status = "answered";
-      } else {
-        current.status = "not-answered";
+      if (current) {
+        if (current.selectedOption) {
+          current.status = "answered";
+        } else {
+          current.status = "not-answered";
+        }
       }
       return updated;
     });
-    if (currentQuestionIndex < (test?.questions.length ?? 0) - 1) {
+    if (currentQuestionIndex < (test?.questions?.length ?? 0) - 1) {
       setCurrentQuestionIndex((prev) => prev + 1);
       markQuestionAsVisited(currentQuestionIndex + 1);
     }
@@ -201,10 +214,12 @@ export function MockTestExam() {
     setQuestionStates((prev) => {
       const updated = [...prev];
       const current = updated[currentQuestionIndex];
-      if (current.selectedOption) {
-        current.status = "answered";
-      } else {
-        current.status = "not-answered";
+      if (current) {
+        if (current.selectedOption) {
+          current.status = "answered";
+        } else {
+          current.status = "not-answered";
+        }
       }
       return updated;
     });
@@ -226,7 +241,7 @@ export function MockTestExam() {
   const markQuestionAsVisited = (origIndex: number) => {
     setQuestionStates((prev) => {
       const updated = [...prev];
-      if (updated[origIndex].status === "not-visited") {
+      if (updated[origIndex] && updated[origIndex].status === "not-visited") {
         updated[origIndex].status = "not-answered";
       }
       return updated;
@@ -292,9 +307,11 @@ export function MockTestExam() {
   };
 
   const getStatusCounts = () => {
-    return questionStates.reduce(
+    return (questionStates || []).reduce(
       (acc, state) => {
-        acc[state.status]++;
+        if (state && state.status && acc[state.status] !== undefined) {
+          acc[state.status]++;
+        }
         return acc;
       },
       {
@@ -371,7 +388,24 @@ export function MockTestExam() {
     return <MockTestInstructions onStart={handleStartExam} />;
   }
 
-  const currentQuestion = visibleQuestions[currentQuestionIndex];
+  // Nothing to attempt (locked test whose questions never loaded, empty test,
+  // or a section filter with no matching questions) - don't crash.
+  if (!visibleQuestions || visibleQuestions.length === 0) {
+    return (
+      <div className="container mx-auto px-4 py-16 text-center">
+        <AlertCircle className="h-12 w-12 text-muted-foreground/40 mx-auto mb-4" />
+        <h2 className="font-serif text-xl font-bold">No questions available</h2>
+        <p className="text-muted-foreground text-sm mt-2 mb-4">
+          This test has no questions, or the current section has none.
+        </p>
+        <Button variant="outline" onClick={() => setSelectedSection(null)}>
+          Show all sections
+        </Button>
+      </div>
+    );
+  }
+
+  const currentQuestion = visibleQuestions[currentQuestionIndex] || visibleQuestions[0];
   const origIndex = originalIndexForVisible[currentQuestionIndex] ?? 0;
   const statusCounts = getStatusCounts();
 
@@ -468,7 +502,7 @@ export function MockTestExam() {
                   <label
                     key={option}
                     className={`flex items-center gap-3 p-4 rounded-lg border-2 cursor-pointer transition-colors ${
-                      questionStates[currentQuestionIndex].selectedOption === option
+                      questionStates[currentQuestionIndex]?.selectedOption === option
                         ? "border-primary bg-primary/5"
                         : "border-border hover:border-primary/50"
                     }`}
@@ -477,7 +511,7 @@ export function MockTestExam() {
                       type="radio"
                       name={`question-${currentQuestionIndex}`}
                       value={option}
-                      checked={questionStates[currentQuestionIndex].selectedOption === option}
+                      checked={questionStates[currentQuestionIndex]?.selectedOption === option}
                       onChange={() => handleOptionSelect(option)}
                       className="w-4 h-4"
                     />
@@ -574,6 +608,7 @@ export function MockTestExam() {
                 {visibleQuestions.map((_, index) => {
                   const state = questionStates[index];
                   const getStatusColor = () => {
+                    if (!state) return "bg-gray-200";
                     switch (state.status) {
                       case "not-visited":
                         return "bg-gray-200 hover:bg-gray-300";
@@ -599,7 +634,7 @@ export function MockTestExam() {
                       }`}
                     >
                       {index + 1}
-                      {state.status === "marked-answered" && (
+                      {state?.status === "marked-answered" && (
                         <div className="absolute inset-0 flex items-center justify-center">
                           <div className="w-2 h-2 bg-green-400 rounded-full" />
                         </div>
