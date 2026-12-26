@@ -1,17 +1,35 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "wouter";
-import { BookOpen, Loader2, ArrowLeft, ChevronLeft, ChevronRight, ListChecks } from "lucide-react";
+import { BookOpen, Loader2, ArrowLeft, ListChecks } from "lucide-react";
 import { useSEO } from "@/lib/seo";
 import { getArticle, type ReferenceArticle, type ReferenceArticlePage } from "@/lib/referenceArticles";
 
-/** Render plain-text content with newlines preserved. */
+/** Stable slug for an in-page section anchor. */
+function sectionId(index: number, heading: string): string {
+  const base = (heading || `section-${index + 1}`)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `sec-${index + 1}-${base}`;
+}
+
+/** Render plain-text content with newlines and simple "-" bullets preserved. */
 function RichText({ text }: { text: string }) {
   const lines = (text || "").split("\n");
   return (
-    <div className="space-y-2 text-foreground/90 leading-relaxed">
-      {lines.map((line, i) =>
-        line.trim() === "" ? <div key={i} className="h-2" /> : <p key={i}>{line}</p>
-      )}
+    <div className="space-y-2 text-[15px] leading-7 text-foreground/90">
+      {lines.map((line, i) => {
+        if (line.trim() === "") return <div key={i} className="h-1" />;
+        const isBullet = /^\s*[-•]\s+/.test(line);
+        return isBullet ? (
+          <div key={i} className="pl-5 relative">
+            <span className="absolute left-1.5 text-primary">•</span>
+            <span>{line.replace(/^\s*[-•]\s+/, "")}</span>
+          </div>
+        ) : (
+          <p key={i}>{line}</p>
+        );
+      })}
     </div>
   );
 }
@@ -21,21 +39,19 @@ export function ReferenceArticle() {
   const [article, setArticle] = useState<ReferenceArticle | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [pageIdx, setPageIdx] = useState(0);
-
-  const pages: ReferenceArticlePage[] = (article?.pages ?? []) as ReferenceArticlePage[];
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
       setNotFound(false);
-      setPageIdx(0);
+      setArticle(null);
       const data = await getArticle(slug ?? "");
       if (cancelled) return;
       setArticle(data);
       if (!data) setNotFound(true);
       setLoading(false);
+      window.scrollTo({ top: 0 });
     };
     if (slug) load();
     return () => {
@@ -43,7 +59,7 @@ export function ReferenceArticle() {
     };
   }, [slug]);
 
-  const currentPage = pages[pageIdx];
+  const pages: ReferenceArticlePage[] = (article?.pages ?? []) as ReferenceArticlePage[];
   const heroImage = pages[0]?.image;
 
   useSEO({
@@ -95,7 +111,7 @@ export function ReferenceArticle() {
   }
 
   return (
-    <div className="container mx-auto px-4 lg:px-6 py-10">
+    <div className="container mx-auto px-4 lg:px-6 py-8">
       <Link
         href="/references"
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
@@ -103,18 +119,17 @@ export function ReferenceArticle() {
         <ArrowLeft className="h-4 w-4" /> All References
       </Link>
 
-      {/* Header */}
-      <header className="mb-6">
-        <h1 className="font-serif text-4xl font-bold text-foreground mb-3">{article.title}</h1>
+      {/* Article header */}
+      <header className="mb-8 pb-6 border-b-2 border-card-border">
+        <h1 className="font-serif text-4xl sm:text-5xl font-bold text-foreground mb-3">{article.title}</h1>
         {article.description ? (
-          <p className="text-lg text-muted-foreground max-w-3xl">{article.description}</p>
+          <p className="text-lg text-muted-foreground max-w-3xl leading-relaxed">{article.description}</p>
         ) : null}
         <div className="flex flex-wrap gap-2 mt-4">
           {(article.keywords || "")
             .split(",")
             .map((k) => k.trim())
             .filter(Boolean)
-            .slice(0, 6)
             .map((k) => (
               <span key={k} className="text-xs bg-muted px-2.5 py-1 rounded-full text-muted-foreground">
                 {k}
@@ -123,90 +138,90 @@ export function ReferenceArticle() {
         </div>
       </header>
 
-      {/* Page tabs (Wikipedia-style multi-page) */}
-      {pages.length > 1 && (
-        <div className="flex gap-1 flex-wrap border-b border-card-border mb-6 overflow-x-auto">
-          {pages.map((p, i) => (
-            <button
-              key={i}
-              onClick={() => setPageIdx(i)}
-              className={`px-4 py-2 text-sm rounded-t-lg transition-colors whitespace-nowrap ${
-                i === pageIdx
-                  ? "bg-card border-x border-t border-card-border border-b-transparent -mb-px font-medium text-foreground"
-                  : "text-muted-foreground hover:bg-muted/50"
-              }`}
+      <div className="grid lg:grid-cols-[220px_1fr] gap-8 items-start">
+        {/* Table of contents */}
+        <aside className="lg:sticky lg:top-24 hidden lg:block">
+          <div className="bg-card border border-card-border rounded-xl p-4">
+            <h2 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
+              <BookOpen className="h-4 w-4 text-primary" /> Contents
+            </h2>
+            <ol className="space-y-1.5 text-sm">
+              {pages.map((p, i) => (
+                <li key={i}>
+                  <a
+                    href={`#${sectionId(i, p.heading)}`}
+                    className="text-muted-foreground hover:text-primary transition-colors truncate block"
+                  >
+                    {i + 1}. {p.heading || `Section ${i + 1}`}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </aside>
+
+        {/* Full article body — every section on one page */}
+        <article className="min-w-0">
+          {pages.map((page, i) => {
+            const id = sectionId(i, page.heading);
+            return (
+              <section key={id} id={id} className="mb-12 scroll-mt-24">
+                <h2 className="font-serif text-2xl font-bold text-foreground mb-4 pb-2 border-b border-card-border">
+                  {i + 1}. {page.heading || `Section ${i + 1}`}
+                </h2>
+
+                {page.image ? (
+                  <figure className="mb-5">
+                    <img
+                      src={page.image}
+                      alt={page.heading || article.title}
+                      className="w-full rounded-xl border border-card-border"
+                      loading="lazy"
+                    />
+                    {page.imageCaption ? (
+                      <figcaption className="text-xs text-muted-foreground mt-2">
+                        {page.imageCaption}
+                      </figcaption>
+                    ) : null}
+                  </figure>
+                ) : null}
+
+                <RichText text={page.content || ""} />
+
+                {page.facts && page.facts.length > 0 ? (
+                  <div className="mt-6 bg-card border border-card-border rounded-xl p-4">
+                    <h3 className="font-semibold text-foreground mb-3 flex items-center gap-2 text-sm">
+                      <ListChecks className="h-4 w-4 text-primary" /> Quick Facts
+                    </h3>
+                    <ul className="space-y-2">
+                      {page.facts.map((f, j) => (
+                        <li key={j} className="text-sm text-foreground/90 flex gap-2">
+                          <span className="text-primary shrink-0">•</span>
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </section>
+            );
+          })}
+
+          {/* Back to top */}
+          <div className="pt-6 border-t border-card-border">
+            <Link
+              href={`#${pages.length > 0 ? sectionId(0, pages[0].heading) : "#"}`}
+              className="text-sm text-primary hover:underline inline-flex items-center gap-1"
+              onClick={(e) => {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
             >
-              {i + 1}. {p.heading || `Page ${i + 1}`}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Active page */}
-      {currentPage ? (
-        <article className="max-w-3xl">
-          <h2 className="font-serif text-2xl font-semibold text-foreground mb-4">
-            {currentPage.heading || `Page ${pageIdx + 1}`}
-          </h2>
-
-          {currentPage.image ? (
-            <figure className="mb-5">
-              <img
-                src={currentPage.image}
-                alt={currentPage.heading || article.title}
-                className="w-full rounded-xl border border-card-border"
-                loading="lazy"
-              />
-              {currentPage.imageCaption ? (
-                <figcaption className="text-xs text-muted-foreground mt-2">{currentPage.imageCaption}</figcaption>
-              ) : null}
-            </figure>
-          ) : null}
-
-          <RichText text={currentPage.content || ""} />
-
-          {currentPage.facts && currentPage.facts.length > 0 && (
-            <div className="mt-6 bg-card border border-card-border rounded-xl p-4">
-              <h3 className="font-semibold text-foreground mb-3 flex items-center gap-2 text-sm">
-                <ListChecks className="h-4 w-4 text-primary" /> Quick Facts
-              </h3>
-              <ul className="space-y-2">
-                {currentPage.facts.map((f, i) => (
-                  <li key={i} className="text-sm text-foreground/90 flex gap-2">
-                    <span className="text-primary shrink-0">•</span>
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Prev / next page controls */}
-          {pages.length > 1 && (
-            <div className="flex items-center justify-between mt-8 pt-4 border-t border-card-border">
-              <button
-                onClick={() => setPageIdx((i) => Math.max(0, i - 1))}
-                disabled={pageIdx === 0}
-                className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground disabled:opacity-40 transition-colors"
-              >
-                <ChevronLeft className="h-4 w-4" /> {pages[pageIdx - 1]?.heading || "Previous"}
-              </button>
-              <span className="text-xs text-muted-foreground">
-                Page {pageIdx + 1} of {pages.length}
-              </span>
-              <button
-                onClick={() => setPageIdx((i) => Math.min(pages.length - 1, i + 1))}
-                disabled={pageIdx === pages.length - 1}
-                className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground disabled:opacity-40 transition-colors"
-              >
-                {pages[pageIdx + 1]?.heading || "Next"} <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          )}
+              <ArrowLeft className="h-4 w-4" /> Back to top
+            </Link>
+          </div>
         </article>
-      ) : (
-        <p className="text-muted-foreground">This reference has no content yet.</p>
-      )}
+      </div>
     </div>
   );
 }
