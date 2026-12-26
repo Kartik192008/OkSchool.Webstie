@@ -29,6 +29,8 @@ import { About } from "./pages/About";
 import { RefundCancellation } from "./pages/RefundCancellation";
 import { GenerateMock } from "./pages/GenerateMock";
 import { MyMocks } from "./pages/MyMocks";
+import { ReferencesList } from "./pages/ReferencesList";
+import { ReferenceArticle } from "./pages/ReferenceArticle";
 
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -95,6 +97,12 @@ function Router() {
       </Route>
       <Route path="/search">
         <ProtectedRoute><PublicLayout><SearchResults /></PublicLayout></ProtectedRoute>
+      </Route>
+      <Route path="/references">
+        <PublicLayout><ReferencesList /></PublicLayout>
+      </Route>
+      <Route path="/references/:slug">
+        <PublicLayout><ReferenceArticle /></PublicLayout>
       </Route>
       <Route path="/privacy-policy">
         <PublicLayout><PrivacyPolicy /></PublicLayout>

@@ -11,6 +11,7 @@ import prerenderRouter from "./prerender"
 import mockTestFoldersRouter from "./mock-test-folders"
 
 import referenceNotesRouter from "./reference-notes"
+import referenceArticlesRouter from "./reference-articles"
 
 const router: IRouter = Router()
 
@@ -25,5 +26,6 @@ router.use(historyRouter)
 router.use(prerenderRouter)
 router.use(mockTestFoldersRouter)
 router.use(referenceNotesRouter)
+router.use(referenceArticlesRouter)
 
 export default router

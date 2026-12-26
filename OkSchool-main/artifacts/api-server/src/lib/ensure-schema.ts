@@ -69,6 +69,20 @@ const ensureStatements = [
   `CREATE INDEX IF NOT EXISTS "mock_folder_purchases_user_idx" ON "mock_folder_purchases" ("user_id")`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "mock_folder_purchases_razorpay_payment_id_uq" ON "mock_folder_purchases" ("razorpay_payment_id")`,
 
+  // Wikipedia-style multi-page reference articles (uploaded by admin as JSON)
+  `CREATE TABLE IF NOT EXISTS "reference_articles" (
+    "id" serial PRIMARY KEY,
+    "slug" text NOT NULL,
+    "title" text NOT NULL,
+    "description" text NOT NULL DEFAULT '',
+    "pages" text NOT NULL,
+    "keywords" text NOT NULL DEFAULT '',
+    "created_at" timestamp NOT NULL DEFAULT NOW(),
+    "updated_at" timestamp NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "reference_articles_slug_uq" ON "reference_articles" ("slug")`,
+  `CREATE INDEX IF NOT EXISTS "reference_articles_title_idx" ON "reference_articles" USING btree ("title")`,
+
   // full-text-ish search support (pg_trgm) for ILIKE '%q%' queries
   `CREATE EXTENSION IF NOT EXISTS pg_trgm`,
   `CREATE INDEX IF NOT EXISTS "documents_title_trgm_idx" ON "documents" USING gin ("title" gin_trgm_ops)`,

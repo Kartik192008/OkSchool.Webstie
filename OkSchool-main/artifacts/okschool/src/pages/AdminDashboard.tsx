@@ -3,7 +3,7 @@ import { useLocation, Link } from "wouter";
 import {
   LayoutDashboard, FileText, ShoppingCart, BarChart2,
   Search, Eye, Download, Plus, Trash2, LogOut, ClipboardList,
-  Edit2, Save, X, AlertCircle, Crown, Lock, Folder as FolderIcon
+  Edit2, Save, X, AlertCircle, Crown, Lock, Folder as FolderIcon, BookOpen
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 
-type AdminTab = "overview" | "documents" | "materials" | "mock-tests" | "folders" | "searches";
+type AdminTab = "overview" | "documents" | "materials" | "mock-tests" | "folders" | "references" | "searches";
 
 const NAV = [
   { id: "overview" as AdminTab, label: "Overview", icon: LayoutDashboard },
@@ -30,6 +30,7 @@ const NAV = [
   { id: "materials" as AdminTab, label: "Materials", icon: ShoppingCart },
   { id: "mock-tests" as AdminTab, label: "Mock Tests", icon: ClipboardList },
   { id: "folders" as AdminTab, label: "Folders", icon: FolderIcon },
+  { id: "references" as AdminTab, label: "References", icon: BookOpen },
   { id: "searches" as AdminTab, label: "Searches", icon: Search },
 ];
 
@@ -136,6 +137,116 @@ export function AdminDashboard() {
     folderRows.forEach(f => m.set(f.section, f));
     return m;
   }, [folderRows]);
+
+  // References (Wikipedia-style multi-page articles uploaded as JSON)
+  interface RefRow {
+    id: number;
+    slug: string;
+    title: string;
+    description: string;
+    keywords: string;
+    pageCount: number;
+    pages?: any[];
+    createdAt?: string;
+  }
+  const [refRows, setRefRows] = useState<RefRow[]>([]);
+  const [refLoading, setRefLoading] = useState(false);
+  const [refJsonFile, setRefJsonFile] = useState<File | null>(null);
+  const [refParsed, setRefParsed] = useState<any | null>(null);
+  const [refForm, setRefForm] = useState({ title: "", description: "", keywords: "", slug: "" });
+  const [refSubmitting, setRefSubmitting] = useState(false);
+
+  const loadRefs = async () => {
+    setRefLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/reference-articles`);
+      if (res.ok) setRefRows(await res.json());
+    } catch {
+      // ignore
+    } finally {
+      setRefLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "references") loadRefs();
+  }, [activeTab]);
+
+  const handleRefParse = async (file: File) => {
+    setRefJsonFile(file);
+    try {
+      const json = JSON.parse(await file.text());
+      setRefParsed(json);
+      // Auto-fill editable fields if present.
+      if (json.title) setRefForm((f) => ({ ...f, title: String(json.title) }));
+      if (json.description) setRefForm((f) => ({ ...f, description: String(json.description) }));
+      if (json.keywords) setRefForm((f) => ({ ...f, keywords: String(json.keywords) }));
+      if (json.slug) setRefForm((f) => ({ ...f, slug: String(json.slug) }));
+      toast({ title: "JSON parsed", description: `${(json.pages?.length ?? 0)} pages detected.` });
+    } catch (err: any) {
+      setRefParsed(null);
+      toast({ title: "Invalid JSON", description: err.message, variant: "destructive" });
+    }
+  };
+
+  const handleAddRef = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!refParsed) {
+      toast({ title: "Please upload a JSON file first", variant: "destructive" });
+      return;
+    }
+    const slug =
+      refForm.slug.trim() ||
+      refParsed.slug ||
+      refForm.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (!slug) {
+      toast({ title: "A slug is required", description: "Enter a slug or a title in the JSON.", variant: "destructive" });
+      return;
+    }
+    const token = await adminToken();
+    if (!token) {
+      toast({ title: "Admin session expired", variant: "destructive" });
+      return;
+    }
+    setRefSubmitting(true);
+    const res = await fetch(`${API_BASE}/api/reference-articles`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        slug,
+        title: refForm.title.trim() || refParsed.title || slug,
+        description: refForm.description.trim() || refParsed.description || "",
+        keywords: refForm.keywords.trim() || refParsed.keywords || "",
+        pages: Array.isArray(refParsed.pages) ? refParsed.pages : [],
+      }),
+    });
+    setRefSubmitting(false);
+    if (res.ok) {
+      toast({ title: "Reference published", description: `/references/${slug}` });
+      setRefJsonFile(null);
+      setRefParsed(null);
+      setRefForm({ title: "", description: "", keywords: "", slug: "" });
+      loadRefs();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      toast({ title: "Could not publish reference", description: err.error, variant: "destructive" });
+    }
+  };
+
+  const handleDeleteRef = async (slug: string) => {
+    const token = await adminToken();
+    if (!token) return;
+    const res = await fetch(`${API_BASE}/api/reference-articles/${encodeURIComponent(slug)}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res.ok || res.status === 204) {
+      toast({ title: "Reference deleted" });
+      loadRefs();
+    } else {
+      toast({ title: "Could not delete reference", variant: "destructive" });
+    }
+  };
 
   const adminToken = async (): Promise<string | null> => {
     try {
@@ -1713,6 +1824,131 @@ export function AdminDashboard() {
                   </form>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* References (Wikipedia-style multi-page articles) */}
+          {activeTab === "references" && (
+            <div>
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h1 className="font-serif text-2xl font-bold">References</h1>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Upload a JSON file per topic. Each file creates one multi-page reference
+                    (title, description, keywords, and a "pages" array) that appears publicly.
+                  </p>
+                </div>
+                <Button variant="outline" size="sm" onClick={loadRefs}>Refresh</Button>
+              </div>
+
+              {/* Upload form */}
+              <div className="bg-card border border-card-border rounded-xl p-6 mb-6">
+                <h2 className="font-semibold mb-4 flex items-center gap-2">
+                  <BookOpen className="h-4 w-4" /> Add Reference
+                </h2>
+                <form onSubmit={handleAddRef} className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="ref-title">Title</Label>
+                      <Input id="ref-title" placeholder="e.g. Photosynthesis" value={refForm.title} onChange={(e) => setRefForm((f) => ({ ...f, title: e.target.value }))} className="mt-1" />
+                    </div>
+                    <div>
+                      <Label htmlFor="ref-slug">Slug (URL)</Label>
+                      <Input id="ref-slug" placeholder="photosynthesis" value={refForm.slug} onChange={(e) => setRefForm((f) => ({ ...f, slug: e.target.value }))} className="mt-1" />
+                    </div>
+                    <div>
+                      <Label htmlFor="ref-desc">Description</Label>
+                      <Input id="ref-desc" placeholder="One line summary" value={refForm.description} onChange={(e) => setRefForm((f) => ({ ...f, description: e.target.value }))} className="mt-1" />
+                    </div>
+                    <div>
+                      <Label htmlFor="ref-keywords">Keywords (comma separated)</Label>
+                      <Input id="ref-keywords" placeholder="plant, energy, chlorophyll" value={refForm.keywords} onChange={(e) => setRefForm((f) => ({ ...f, keywords: e.target.value }))} className="mt-1" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="ref-json">Reference JSON File *</Label>
+                    <Input
+                      id="ref-json"
+                      type="file"
+                      accept=".json"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        setRefJsonFile(file);
+                        if (file) handleRefParse(file);
+                      }}
+                      className="mt-1"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Required fields: "title", "slug", "description", "keywords", and a "pages" array.
+                      Each page: "heading", "content", optional "image", "imageCaption", "facts".
+                    </p>
+                    <details className="mt-2">
+                      <summary className="text-xs text-primary cursor-pointer hover:underline">View JSON example</summary>
+                      <pre className="mt-2 bg-muted rounded-lg p-3 text-xs overflow-x-auto text-muted-foreground">{`{
+  "title": "Photosynthesis",
+  "slug": "photosynthesis",
+  "description": "How plants convert light into energy.",
+  "keywords": "plant, energy, chlorophyll, oxygen",
+  "pages": [
+    {
+      "heading": "Overview",
+      "content": "Photosynthesis is the process...",
+      "image": "https://.../photo.jpg",
+      "imageCaption": "A leaf capturing sunlight",
+      "facts": ["Discovered in the 1700s", "Releases oxygen"]
+    },
+    { "heading": "The Light Reactions", "content": "..." }
+  ]
+}`}</pre>
+                    </details>
+                  </div>
+
+                  {refParsed && (
+                    <div className="text-xs text-green-600">
+                      Parsed "{refParsed.title ?? "?"}" with {refParsed.pages?.length ?? 0} page{refParsed.pages?.length === 1 ? "" : "s"}.
+                    </div>
+                  )}
+
+                  <div className="flex justify-end">
+                    <Button type="submit" disabled={refSubmitting || !refParsed}>
+                      {refSubmitting ? "Publishing..." : "Publish Reference"}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+
+              {/* References table */}
+              <div className="bg-card border border-card-border rounded-xl overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted text-muted-foreground">
+                    <tr>
+                      <th className="text-left px-4 py-3">Title</th>
+                      <th className="text-left px-4 py-3 hidden sm:table-cell">Slug</th>
+                      <th className="text-left px-4 py-3 hidden md:table-cell">Pages</th>
+                      <th className="text-left px-4 py-3 hidden md:table-cell">Keywords</th>
+                      <th className="px-4 py-3" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {refRows.map((row) => (
+                      <tr key={row.id} className="hover:bg-muted/40 transition-colors">
+                        <td className="px-4 py-3 font-medium text-foreground">{row.title}</td>
+                        <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell">/references/{row.slug}</td>
+                        <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{row.pageCount} page{row.pageCount !== 1 ? "s" : ""}</td>
+                        <td className="px-4 py-3 text-muted-foreground hidden md:table-cell max-w-[200px] truncate">{row.keywords || "—"}</td>
+                        <td className="px-4 py-3">
+                          <Link href={`/references/${row.slug}`} target="_blank" className="text-primary hover:text-primary/80 transition-colors">View</Link>
+                          <button onClick={() => handleDeleteRef(row.slug)} className="ml-3 text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="h-4 w-4" /></button>
+                        </td>
+                      </tr>
+                    ))}
+                    {refRows.length === 0 && (
+                      <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">{refLoading ? "Loading..." : "No reference articles yet. Upload a JSON file to create one."}</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>

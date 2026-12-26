@@ -807,3 +807,52 @@ export const GetUserMockFolderPurchasesParams = zod.object({
 })
 
 
+/**
+ * @summary Manage reference articles (Wikipedia-style multi-page topics)
+ */
+export const ReferenceArticleResponse = zod.object({
+  "id": zod.number(),
+  "slug": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "pages": zod.string(),
+  "keywords": zod.string(),
+  "createdAt": zod.coerce.date().optional(),
+  "updatedAt": zod.coerce.date().optional()
+})
+export const ListReferenceArticlesResponse = zod.array(ReferenceArticleResponse)
+
+// A single page inside a reference article
+export const ReferenceArticlePage = zod.object({
+  "heading": zod.string(),
+  "content": zod.string(),
+  "image": zod.string().nullish(),
+  "imageCaption": zod.string().nullish(),
+  "facts": zod.array(zod.string()).nullish()
+})
+
+export const CreateReferenceArticleBody = zod.object({
+  "slug": zod.string().min(1),
+  "title": zod.string().min(1),
+  "description": zod.string().optional(),
+  "pages": zod.array(ReferenceArticlePage),
+  "keywords": zod.string().optional()
+})
+
+export const UpdateReferenceArticleBody = zod.object({
+  "slug": zod.string().min(1).optional(),
+  "title": zod.string().min(1).optional(),
+  "description": zod.string().optional(),
+  "pages": zod.array(ReferenceArticlePage).optional(),
+  "keywords": zod.string().optional()
+})
+
+export const GetReferenceArticleParams = zod.object({
+  "slug": zod.string().min(1)
+})
+
+export const DeleteReferenceArticleParams = zod.object({
+  "slug": zod.string().min(1)
+})
+
+
