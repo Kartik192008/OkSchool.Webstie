@@ -139,19 +139,36 @@ function referenceBody(article) {
   return `
     <header style="padding:16px 24px;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;font-family:sans-serif">
       <a href="${site}/" style="font-weight:700;font-size:18px;color:#c2410c;text-decoration:none">OkSchool</a>
-      <a href="${site}/references" style="font-size:14px;color:#555;text-decoration:none">References</a>
+      <a href="${site}/references" style="font-size:14px;color:#555;text-decoration:none">Articles</a>
     </header>
     <main style="max-width:960px;margin:0 auto;padding:32px 24px 64px;font-family:sans-serif;line-height:1.6;color:#1f2937">
-      <p style="margin:0 0 12px"><a href="${site}/references" style="color:#c2410c;text-decoration:none">&larr; All reference topics</a></p>
+      <p style="margin:0 0 12px"><a href="${site}/references" style="color:#c2410c;text-decoration:none">&larr; All articles</a></p>
       <h1 style="font-size:34px;margin:0 0 8px">${esc(article.title)}</h1>
       <p style="font-size:17px;color:#4b5563;margin:0 0 24px">${esc(article.description || "")}</p>
       ${sections}
-      <p style="font-size:14px;color:#6b7280;margin-top:32px">Reference topics on OkSchool — simple, visual explanations with quick facts.</p>
+      <p style="font-size:14px;color:#6b7280;margin-top:24px">Explore more topics on the <a href="${site}/references" style="color:#c2410c">OkSchool articles</a> page, and practise with <a href="${site}/mock-tests" style="color:#c2410c">mock tests</a>.</p>
+      ${siteNav("refs")}
     </main>`;
+}
+
+/** Consistent internal-navigation footer rendered on every prerendered page so
+ *  crawlers see the site structure and users can move around without the app. */
+function siteNav(active) {
+  const link = (href, label, key) =>
+    `<a href="${site}${href}" style="font-size:14px;text-decoration:none;padding:6px 12px;border-radius:999px;${
+      active === key ? "background:#c2410c;color:#fff;font-weight:700" : "color:#374151;background:#f3f4f6"
+    }">${label}</a>`;
+  return `<nav style="display:flex;flex-wrap:wrap;gap:8px;margin-top:36px;padding-top:20px;border-top:1px solid #e5e7eb">${
+    link("/", "Home", "home") +
+    link("/mock-tests", "Mock Tests", "mocks") +
+    link("/references", "Articles", "refs") +
+    link("/about", "About", "about")
+  }</nav>`;
 }
 
 function documentBody(doc, url) {
   const price = doc.isFree ? "Free PDF download" : `Rs. ${doc.price ?? ""}`;
+  const cat = String(doc.category).replace(/-/g, " ");
   return `
     <header style="padding:16px 24px;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;font-family:sans-serif">
       <a href="${site}/" style="font-weight:700;font-size:18px;color:#c2410c;text-decoration:none">OkSchool</a>
@@ -161,10 +178,15 @@ function documentBody(doc, url) {
       <p style="margin:0 0 12px"><a href="${site}/" style="color:#c2410c;text-decoration:none">&larr; Back to Home</a></p>
       <h1 style="font-size:32px;margin:0 0 8px">${esc(doc.title)}</h1>
       <p style="font-size:17px;color:#4b5563;margin:0 0 20px">${esc(doc.description || doc.title)}</p>
-      <p style="margin:0 0 8px"><strong>Category:</strong> ${esc(String(doc.category).replace(/-/g, " "))} &middot; <strong>File type:</strong> ${esc(doc.fileType)}</p>
+      <p style="margin:0 0 8px"><strong>Category:</strong> ${esc(cat)} &middot; <strong>File type:</strong> ${esc(doc.fileType)}</p>
       <p style="margin:0 0 24px"><strong>Access:</strong> ${esc(price)}</p>
+      <p style="margin:0 0 16px;font-size:15px;color:#374151">${esc(doc.title)} is available on OkSchool as part of the ${esc(cat)} collection. ${
+        doc.isFree
+          ? "It is a free PDF download, ready to view and print for revision."
+          : "Open the page to preview the material and download the editable Word version."
+      } Use it alongside <a href="${site}/mock-tests" style="color:#c2410c">mock tests</a> and our <a href="${site}/references" style="color:#c2410c">study articles</a> for a complete revision setup.</p>
       <p style="margin:0 0 24px"><a href="${site}${url}" style="background:#c2410c;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block">Open ${esc(doc.title)}</a></p>
-      <p style="font-size:14px;color:#6b7280">Free notes, investigatory projects, question papers and mock tests for students on OkSchool.</p>
+      ${siteNav("home")}
     </main>`;
 }
 
@@ -260,8 +282,10 @@ async function main() {
           <h1 style="font-size:32px;margin:0 0 8px">${esc(mock.title)}</h1>
           <p style="font-size:17px;color:#4b5563;margin:0 0 20px">${esc(mock.description || "")}</p>
           <p style="margin:0 0 8px"><strong>Section:</strong> ${esc(mock.section)} &middot; <strong>Subject:</strong> ${esc(mock.subject)}</p>
-          <p style="margin:0 0 24px"><strong>Questions:</strong> ${esc(mock.questionCount)} &middot; <strong>Duration:</strong> ${esc(mock.duration)} minutes</p>
-          <p style="margin:0"><a href="${site}${url}" style="background:#c2410c;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block">Start Mock Test</a></p>
+          <p style="margin:0 0 12px"><strong>Questions:</strong> ${esc(mock.questionCount)} &middot; <strong>Duration:</strong> ${esc(mock.duration)} minutes</p>
+          <p style="margin:0 0 16px;font-size:15px;color:#374151">Practice this ${esc(mock.subject)} test to simulate real exam conditions. After finishing you can review every question with its solution and download a PDF report. Browse the full list of available papers under <a href="${site}/mock-tests" style="color:#c2410c">Mock Tests</a>, and revise weak topics with our <a href="${site}/references" style="color:#c2410c">study articles</a>.</p>
+          <p style="margin:0 0 24px"><a href="${site}${url}" style="background:#c2410c;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block">Start Mock Test</a></p>
+          ${siteNav("mocks")}
         </main>`,
     });
 
@@ -314,18 +338,19 @@ async function main() {
       )
       .join("");
     const html = await buildPage(template, {
-      title: "Reference Topics",
+      title: "Articles",
       description:
-        "Simple, visual reference explanations of common study topics with quick facts - like a small encyclopedia on OkSchool.",
+        "Simple, visual study articles with quick facts - like a small encyclopedia on OkSchool. Read short, exam-focused explainers.",
       url: `${site}${url}`,
       body: `
         <header style="padding:16px 24px;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;font-family:sans-serif">
           <a href="${site}/" style="font-weight:700;font-size:18px;color:#c2410c;text-decoration:none">OkSchool</a>
         </header>
         <main style="max-width:960px;margin:0 auto;padding:32px 24px 64px;font-family:sans-serif;line-height:1.6;color:#1f2937">
-          <h1 style="font-size:32px;margin:0 0 8px">Reference Topics</h1>
-          <p style="font-size:17px;color:#4b5563;margin:0 0 24px">Simple, visual explanations of common topics with quick facts - like a small encyclopedia.</p>
+          <h1 style="font-size:32px;margin:0 0 8px">Articles</h1>
+          <p style="font-size:17px;color:#4b5563;margin:0 0 24px">Simple, visual explanations of study topics with quick facts - like a small encyclopedia.</p>
           <ul style="padding-left:20px">${topics || "<li style='color:#6b7280'>No topics yet.</li>"}</ul>
+          ${siteNav("refs")}
         </main>`,
     });
     await mkdir(path.join(dist, "references"), { recursive: true });
