@@ -649,7 +649,11 @@ export function AdminDashboard() {
             optionD = q.optionD || q.D || q.d || "";
           }
 
-          const correctAnswer = String(q.correctAnswer || q.answer || q.correct || q.correct_option || "").toUpperCase();
+          // Numeric / integer question: no options, answer is the typed value — keep as-is.
+          const hasOpts = optionA !== "" || optionB !== "" || optionC !== "" || optionD !== "";
+          const correctAnswer = hasOpts
+            ? String(q.correctAnswer || q.answer || q.correct || q.correct_option || "").toUpperCase()
+            : String(q.correctAnswer ?? q.answer ?? q.correct ?? q.correct_option ?? "").trim();
 
           return {
             question: q.question || q.questionText || q.q || `Question ${index + 1}`,
@@ -667,7 +671,7 @@ export function AdminDashboard() {
       } else {
         const questions = parsedQuestions.map((q, index: number) => {
           let optionA = "", optionB = "", optionC = "", optionD = "";
-          
+
           if (q.options && Array.isArray(q.options)) {
             q.options.forEach((opt: any) => {
               const optId = String(opt.optionId || opt.id || "").toUpperCase();
@@ -684,7 +688,11 @@ export function AdminDashboard() {
             optionD = q.optionD || q.D || q.d || "";
           }
 
-          const correctAnswer = String(q.correctAnswer || q.answer || q.correct || q.correct_option || "").toUpperCase();
+          // Numeric / integer question: no options, answer is the typed value — keep as-is.
+          const hasOpts = optionA !== "" || optionB !== "" || optionC !== "" || optionD !== "";
+          const correctAnswer = hasOpts
+            ? String(q.correctAnswer || q.answer || q.correct || q.correct_option || "").toUpperCase()
+            : String(q.correctAnswer ?? q.answer ?? q.correct ?? q.correct_option ?? "").trim();
 
           return {
             section: q.section || mockTestForm.section || "General",
@@ -922,12 +930,16 @@ export function AdminDashboard() {
             optionC = q.optionC || q.C || q.c || "";
             optionD = q.optionD || q.D || q.d || "";
           }
+          // Numeric / integer question: no options, answer is the typed value — keep as-is.
+          const hasOpts = optionA !== "" || optionB !== "" || optionC !== "" || optionD !== "";
           return {
             question: q.question || q.questionText || q.q || `Question ${index + 1}`,
             questionImage: editMockQuestionImages[index] || q.questionImage || q.imageUrl || null,
             section: q.section || null,
             optionA, optionB, optionC, optionD,
-            correctAnswer: String(q.correctAnswer || q.answer || q.correct || q.correct_option || "").toUpperCase(),
+            correctAnswer: hasOpts
+              ? String(q.correctAnswer || q.answer || q.correct || q.correct_option || "").toUpperCase()
+              : String(q.correctAnswer ?? q.answer ?? q.correct ?? q.correct_option ?? "").trim(),
             solution: q.solution || q.explanation || null,
           };
         }),
@@ -1419,7 +1431,7 @@ export function AdminDashboard() {
                       required={parsedQuestions.length === 0}
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      Upload a JSON file with questions. Supports images via "questionImage" field. Format: array of objects with question, options, correctAnswer, and solution fields.
+                      Upload a JSON file with questions. Supports images via "questionImage" field. Format: array of objects with question, options, correctAnswer, and solution fields. Numerical/integer questions (NTA-style) omit "options" entirely and set "correctAnswer" to the typed value.
                     </p>
                     <details className="mt-3">
                       <summary className="text-xs text-primary cursor-pointer hover:underline">View JSON format example</summary>
@@ -1448,6 +1460,11 @@ export function AdminDashboard() {
     ],
     "correctAnswer": "B",
     "solution": "The image shows the nucleus with its double membrane."
+  },
+  {
+    "question": "What is the value of 2^10 + 259? (Numerical/integer question — omit 'options' and set 'correctAnswer' to the numeric value)",
+    "correctAnswer": "1283",
+    "solution": "2^10 = 1024, so 1024 + 259 = 1283."
   }
 ]`}
                       </pre>

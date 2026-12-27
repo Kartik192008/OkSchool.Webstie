@@ -11,6 +11,8 @@ import { API_BASE } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { downloadMockTestPdf } from "@/lib/mockTestPdf";
 import { ZoomableImage } from "@/components/ZoomableImage";
+import { answerMatches, isNumericQuestion } from "@/lib/mockTestHelpers";
+import { useSEO } from "@/lib/seo";
 
 export function MockTestResultView() {
   const { id } = useParams<{ id: string }>();
@@ -85,8 +87,8 @@ export function MockTestResultView() {
     const questions = test?.questions ?? [];
     questions.forEach((question: any, index: number) => {
       const state = (result.answers || {})[index];
-      if (!state) { u++; }
-      else if (state === question.correctAnswer) { c++; }
+      if (state == null || String(state).trim() === "") { u++; }
+      else if (answerMatches(question, state, question.correctAnswer)) { c++; }
       else { i++; }
     });
     const cm = test?.correctMarks ?? 4;
@@ -204,9 +206,10 @@ export function MockTestResultView() {
 
         <div className="space-y-4">
           {(test?.questions ?? []).map((question: any, index: number) => {
-            const selectedOption = (result.answers || {})[index] || null;
-            const isCorrect = selectedOption === question.correctAnswer;
-            const isAttempted = selectedOption !== null;
+            const selectedOption = (result.answers || {})[index] ?? null;
+            const isNumeric = isNumericQuestion(question);
+            const isCorrect = answerMatches(question, selectedOption, question.correctAnswer);
+            const isAttempted = selectedOption != null && String(selectedOption).trim() !== "";
 
             return (
               <div
@@ -242,6 +245,38 @@ export function MockTestResultView() {
                   </div>
                 )}
 
+                {isNumeric ? (
+                  <div className="space-y-2 mb-3">
+                    <div
+                      className={`flex items-center justify-between gap-3 p-2 rounded ${
+                        isCorrect && isAttempted
+                          ? "bg-green-100 border border-green-300"
+                          : isAttempted
+                          ? "bg-red-100 border border-red-300"
+                          : "bg-muted/30"
+                      }`}
+                    >
+                      <span className="text-sm">
+                        <span className="font-medium">Your answer:</span>{" "}
+                        {selectedOption != null && String(selectedOption).trim() !== ""
+                          ? selectedOption
+                          : "—"}
+                      </span>
+                      {isAttempted && (isCorrect ? (
+                        <CheckCircle className="h-4 w-4 text-green-600 shrink-0" />
+                      ) : (
+                        <XCircle className="h-4 w-4 text-red-600 shrink-0" />
+                      ))}
+                    </div>
+                    <div className="flex items-center justify-between gap-3 p-2 rounded bg-green-50 border border-green-200">
+                      <span className="text-sm">
+                        <span className="font-medium">Correct answer:</span>{" "}
+                        {question.correctAnswer ?? "—"}
+                      </span>
+                      <CheckCircle className="h-4 w-4 text-green-600 shrink-0" />
+                    </div>
+                  </div>
+                ) : (
                 <div className="space-y-2 mb-3">
                   {["A", "B", "C", "D"].map((option) => {
                     const isSelected = selectedOption === option;
@@ -266,6 +301,7 @@ export function MockTestResultView() {
                     );
                   })}
                 </div>
+                )}
 
                 {question.solution && (
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">

@@ -36,7 +36,8 @@ export function MockTestInstructions({ onStart }: MockTestInstructionsProps) {
     );
   }
 
-  const totalMarks = test.questions.length * (test.correctMarks ?? 4);
+  const questions = test.questions ?? [];
+  const totalMarks = questions.length * (test.correctMarks ?? 4);
   const correctMarks = test.correctMarks ?? 4;
   const incorrectMarks = test.incorrectMarks ?? -1;
   const unattemptedMarks = test.unattemptedMarks ?? 0;
@@ -57,7 +58,7 @@ export function MockTestInstructions({ onStart }: MockTestInstructionsProps) {
 
         <div className="grid grid-cols-3 gap-4 mb-8">
           <div className="bg-muted/50 rounded-lg p-4 text-center">
-            <div className="text-2xl font-bold text-foreground">{test.questions.length}</div>
+            <div className="text-2xl font-bold text-foreground">{questions.length}</div>
             <div className="text-sm text-muted-foreground">Questions</div>
           </div>
           <div className="bg-muted/50 rounded-lg p-4 text-center">
@@ -78,7 +79,7 @@ export function MockTestInstructions({ onStart }: MockTestInstructionsProps) {
           <div className="bg-muted/30 rounded-lg p-6 space-y-3 text-sm">
             <div className="flex items-start gap-3">
               <span className="text-primary font-bold">1.</span>
-              <p>The test contains {test.questions.length} questions to be completed in {test.duration} minutes.</p>
+              <p>The test contains {questions.length} questions to be completed in {test.duration} minutes.</p>
             </div>
             <div className="flex items-start gap-3">
               <span className="text-primary font-bold">2.</span>

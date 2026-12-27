@@ -70,6 +70,12 @@ const JSON_EXAMPLE = `[
     ],
     "correctAnswer": "B",
     "solution": "One log crafts into 4 wooden planks."
+  },
+  {
+    "section": "Physics",
+    "question": "What is the value of 2^10 + 259? (Numerical/integer question — no options, answer is the value)",
+    "correctAnswer": "1283",
+    "solution": "2^10 = 1024, so 1024 + 259 = 1283."
   }
 ]`;
 
@@ -175,7 +181,13 @@ export function GenerateMock() {
           hasImage: !!q.questionImage || !!q.image,
           imageUrl: q.questionImage || q.image || null,
           options: q.options || [],
-          correctAnswer: String(q.correctAnswer || q.answer || q.correct || "").toUpperCase(),
+          correctAnswer: (() => {
+            const opts = q.options || [];
+            const hasOpts = (Array.isArray(opts) && opts.length > 0) || !!q.optionA || !!q.A || !!q.a || !!q.optionB || !!q.B || !!q.b || !!q.optionC || !!q.C || !!q.c || !!q.optionD || !!q.D || !!q.d;
+            return hasOpts
+              ? String(q.correctAnswer || q.answer || q.correct || "").toUpperCase()
+              : String(q.correctAnswer ?? q.answer ?? q.correct ?? "").trim();
+          })(),
         })),
       );
       setQuestionImages({});

@@ -108,6 +108,24 @@ async function loadImage(url?: string | null): Promise<{ data: string; format: s
   }
 }
 
+function toAscii(value: any): string {
+  if (value == null) return "";
+  let s = String(value);
+  const map: [RegExp, string][] = [
+    [/ε/g, "e"], [/∈/g, "in"], [/∉/g, "not in"],
+    [/₀/g, "_0"], [/₁/g, "_1"], [/₂/g, "_2"], [/₃/g, "_3"], [/₄/g, "_4"], [/₅/g, "_5"], [/₆/g, "_6"], [/₇/g, "_7"], [/₈/g, "_8"], [/₉/g, "_9"],
+    [/⁰/g, "^0"], [/¹/g, "^1"], [/²/g, "^2"], [/³/g, "^3"], [/⁴/g, "^4"], [/⁵/g, "^5"], [/⁶/g, "^6"], [/⁷/g, "^7"], [/⁸/g, "^8"], [/⁹/g, "^9"],
+    [/×/g, "x"], [/√/g, "sqrt"], [/±/g, "+/-"], [/→/g, "->"], [/←/g, "<-"], [/⇒/g, "=>"],
+    [/Δ/g, "d"], [/μ/g, "u"], [/π/g, "pi"], [/θ/g, "theta"], [/α/g, "alpha"], [/β/g, "beta"], [/γ/g, "gamma"], [/λ/g, "lambda"], [/σ/g, "sigma"], [/φ/g, "phi"], [/ω/g, "omega"],
+    [/≤/g, "<="], [/≥/g, ">="], [/≠/g, "!="], [/≈/g, "~"], [/∞/g, "inf"], [/°/g, "deg"],
+    [/✓/g, "OK"], [/✗/g, "X"], [/•/g, "-"],
+  ];
+  for (const [re, rep] of map) s = s.replace(re, rep);
+  // strip remaining non-latin1
+  s = s.replace(/[^\u0000-\u00FF]/g, "");
+  return s;
+}
+
 function slugify(value: string) {
   const slug = value
     .toLowerCase()
@@ -145,7 +163,7 @@ export async function downloadMockTestPdf(input: MockTestPdfInput): Promise<void
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(14);
-  const titleLines: string[] = doc.splitTextToSize(input.title, CONTENT_W);
+  const titleLines: string[] = doc.splitTextToSize(toAscii(input.title), CONTENT_W);
   for (const line of titleLines) {
     ensureSpace(18);
     doc.text(line, MARGIN, y);
@@ -201,8 +219,8 @@ export async function downloadMockTestPdf(input: MockTestPdfInput): Promise<void
   for (let i = 0; i < input.questions.length; i++) {
     const q = input.questions[i];
     const selected = answerFor(input.answers, i);
-    const correct = String(q.correctAnswer ?? "").toUpperCase();
-    const isCorrect = selected === correct;
+    const correct = String(q.correctAnswer ?? "").trim();
+    const isCorrect = String(selected ?? "").trim() === correct;
 
     ensureSpace(100);
 
@@ -214,12 +232,12 @@ export async function downloadMockTestPdf(input: MockTestPdfInput): Promise<void
 
     let statusText = "Not attempted";
     let statusColor: Rgb = GRAY;
-    if (selected) {
+    if (selected && String(selected).trim() !== "") {
       if (isCorrect) {
         statusText = "Correct";
         statusColor = GREEN;
       } else {
-        statusText = `Incorrect (chose ${selected})`;
+        statusText = `Incorrect (chose ${toAscii(selected)})`;
         statusColor = RED;
       }
     }
@@ -233,7 +251,7 @@ export async function downloadMockTestPdf(input: MockTestPdfInput): Promise<void
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
     doc.setTextColor(INK[0], INK[1], INK[2]);
-    const questionLines: string[] = doc.splitTextToSize(q.question || `Question ${i + 1}`, CONTENT_W);
+    const questionLines: string[] = doc.splitTextToSize(toAscii(q.question || `Question ${i + 1}`), CONTENT_W);
     for (const line of questionLines) {
       ensureSpace(LH);
       doc.text(line, MARGIN, y);
@@ -263,37 +281,42 @@ export async function downloadMockTestPdf(input: MockTestPdfInput): Promise<void
       { id: "C", text: q.optionC ?? "" },
       { id: "D", text: q.optionD ?? "" },
     ];
-    for (const opt of options) {
-      if (!opt.text) continue;
-      const isCorrectOption = opt.id === correct;
-      const isSelected = opt.id === selected;
+    const hasOpts = options.some((o) => (o.text ?? "").trim() !== "");
 
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(9.5);
-      const optLines: string[] = doc.splitTextToSize(opt.text, CONTENT_W - 130);
-      const h = optLines.length * 13;
-      ensureSpace(h + 4);
+    if (hasOpts) {
+      for (const opt of options) {
+        if (!opt.text) continue;
+        const isCorrectOption = opt.id === correct;
+        const isSelected = opt.id === selected;
 
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(INK[0], INK[1], INK[2]);
-      doc.text(`${opt.id}.`, MARGIN, y);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9.5);
+        const optLines: string[] = doc.splitTextToSize(toAscii(opt.text), CONTENT_W - 140);
+        const h = optLines.length * 13;
+        ensureSpace(h + 4);
 
-      doc.setFont("helvetica", "normal");
-      for (const line of optLines) {
-        doc.text(line, MARGIN + 16, y);
-        y += 13;
-      }
-
-      if (isCorrectOption) {
-        doc.setTextColor(GREEN[0], GREEN[1], GREEN[2]);
         doc.setFont("helvetica", "bold");
-        doc.text(isSelected ? "✓ your answer" : "✓ correct answer", PAGE_W - MARGIN, y - 13, { align: "right" });
-      } else if (isSelected) {
-        doc.setTextColor(RED[0], RED[1], RED[2]);
-        doc.setFont("helvetica", "bold");
-        doc.text("✗ your answer", PAGE_W - MARGIN, y - 13, { align: "right" });
+        doc.setTextColor(INK[0], INK[1], INK[2]);
+        doc.text(`${opt.id}.`, MARGIN, y);
+
+        doc.setFont("helvetica", "normal");
+        for (const line of optLines) {
+          doc.text(line, MARGIN + 16, y);
+          y += 13;
+        }
+
+        // Numeric questions have no A-D options; this block only runs for MCQs.
+        if (isCorrectOption) {
+          doc.setTextColor(GREEN[0], GREEN[1], GREEN[2]);
+          doc.setFont("helvetica", "bold");
+          doc.text(isSelected ? "OK your answer" : "OK correct answer", PAGE_W - MARGIN - 6, y - 13, { align: "right" });
+        } else if (isSelected) {
+          doc.setTextColor(RED[0], RED[1], RED[2]);
+          doc.setFont("helvetica", "bold");
+          doc.text("X your answer", PAGE_W - MARGIN - 6, y - 13, { align: "right" });
+        }
+        y += 2;
       }
-      y += 2;
     }
     y += 4;
 

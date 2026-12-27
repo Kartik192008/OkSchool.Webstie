@@ -1,10 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, Link } from "wouter";
-import { Clock, AlertCircle, Maximize2, Minimize2, Layout, List, Lock, Crown, CheckCircle2, Loader2 } from "lucide-react";
+import { Clock, AlertCircle, Maximize2, Minimize2, Layout, List, Lock, Crown, CheckCircle2, Loader2, Hash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { useQueryClient } from "@tanstack/react-query";
 import { ZoomableImage } from "@/components/ZoomableImage";
+import { isNumericQuestion, answerMatches } from "@/lib/mockTestHelpers";
 import { useGetMockTest } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { useExamTimer } from "@/hooks/useExamTimer";
@@ -263,9 +266,10 @@ export function MockTestExam() {
           let unattempted = 0;
           questionStates.forEach((state, index) => {
             const origIdx = originalIndexForVisible[index] ?? index;
-            if (!state.selectedOption) {
+            const q = test.questions[origIdx];
+            if (!state?.selectedOption || String(state.selectedOption).trim() === "") {
               unattempted++;
-            } else if (state.selectedOption === test.questions[origIdx].correctAnswer) {
+            } else if (answerMatches(q, state.selectedOption, q.correctAnswer)) {
               correct++;
             } else {
               incorrect++;
@@ -498,7 +502,25 @@ export function MockTestExam() {
               </div>
 
               <div className="space-y-3">
-                {["A", "B", "C", "D"].map((option) => (
+                {isNumericQuestion(currentQuestion) ? (
+                  <div className="bg-card border-2 border-border rounded-xl p-6 space-y-3">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+                      <Hash className="h-4 w-4 text-primary" />
+                      <span>Integer / Numerical Answer (Type your value below)</span>
+                    </div>
+                    <Input
+                      type="text"
+                      placeholder="e.g. 1283 or 10.5"
+                      value={questionStates[currentQuestionIndex]?.selectedOption ?? ""}
+                      onChange={(e) => handleOptionSelect(e.target.value)}
+                      className="max-w-xs text-lg font-medium h-12"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      For range or decimal answers, enter your calculated value.
+                    </p>
+                  </div>
+                ) : (
+                  ["A", "B", "C", "D"].map((option) => (
                   <label
                     key={option}
                     className={`flex items-center gap-3 p-4 rounded-lg border-2 cursor-pointer transition-colors ${
@@ -520,7 +542,7 @@ export function MockTestExam() {
                       {(currentQuestion[`option${option}` as keyof typeof currentQuestion] as string) || "No option text"}
                     </span>
                   </label>
-                ))}
+                )))}
               </div>
 
               {/* Navigation Buttons */}
