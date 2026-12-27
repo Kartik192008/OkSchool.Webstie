@@ -11,15 +11,15 @@ export function ReferencesList() {
   const [q, setQ] = useState("");
 
   useSEO({
-    title: "Reference Topics",
+    title: "Articles",
     description:
-      "Simple, visual explanations of common study topics with quick facts - like a small encyclopedia. Browse reference topics on OkSchool.",
+      "Simple, visual explanations of common study topics with quick facts - like a small encyclopedia. Browse articles on OkSchool.",
     path: "/references",
     jsonLd: {
       "@context": "https://schema.org",
       "@type": "CollectionPage",
-      name: "OkSchool References",
-      description: "Reference topics with simple, visual explanations and quick facts.",
+      name: "OkSchool Articles",
+      description: "Study articles with simple, visual explanations and quick facts.",
       url: "https://okschool-s.onrender.com/references",
     },
     jsonLdId: "references-index",
@@ -45,7 +45,7 @@ export function ReferencesList() {
       <div className="max-w-2xl mb-8">
         <h1 className="font-serif text-3xl font-bold text-foreground mb-2 flex items-center gap-3">
           <BookOpen className="h-7 w-7 text-primary" />
-          References
+          Articles
         </h1>
         <p className="text-muted-foreground">
           Simple, visual explanations of common topics — like a small encyclopedia.
@@ -74,7 +74,7 @@ export function ReferencesList() {
               </div>
             ) : articles.length === 0 ? (
               <div className="p-6 text-center text-muted-foreground text-sm">
-                {q ? "No topics match your search." : "No reference topics yet."}
+                {q ? "No topics match your search." : "No articles yet."}
               </div>
             ) : (
               <ul className="divide-y divide-card-border">

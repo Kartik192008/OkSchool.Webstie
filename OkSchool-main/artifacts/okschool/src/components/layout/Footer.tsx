@@ -17,7 +17,7 @@ export function Footer() {
           <div>
             <h3 className="font-semibold mb-4 text-foreground">Study</h3>
             <ul className="grid grid-cols-1 gap-y-2 text-sm text-muted-foreground">
-              <li><Link href="/references" className="hover:text-primary transition-colors">Reference Topics</Link></li>
+              <li><Link href="/references" className="hover:text-primary transition-colors">Articles</Link></li>
               <li><Link href="/mock-tests" className="hover:text-primary transition-colors">Mock Tests</Link></li>
               <li><Link href="/about" className="hover:text-primary transition-colors">About Us</Link></li>
             </ul>

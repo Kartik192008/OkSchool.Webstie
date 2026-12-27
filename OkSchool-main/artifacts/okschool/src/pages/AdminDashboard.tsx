@@ -30,7 +30,7 @@ const NAV = [
   { id: "materials" as AdminTab, label: "Materials", icon: ShoppingCart },
   { id: "mock-tests" as AdminTab, label: "Mock Tests", icon: ClipboardList },
   { id: "folders" as AdminTab, label: "Folders", icon: FolderIcon },
-  { id: "references" as AdminTab, label: "References", icon: BookOpen },
+  { id: "references" as AdminTab, label: "Articles", icon: BookOpen },
   { id: "searches" as AdminTab, label: "Searches", icon: Search },
 ];
 
@@ -1849,9 +1849,9 @@ export function AdminDashboard() {
             <div>
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <h1 className="font-serif text-2xl font-bold">References</h1>
+                  <h1 className="font-serif text-2xl font-bold">Articles</h1>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Upload a JSON file per topic. Each file creates one multi-page reference
+                    Upload a JSON file per topic. Each file creates one multi-page article
                     (title, description, keywords, and a "pages" array) that appears publicly.
                   </p>
                 </div>
@@ -1861,7 +1861,7 @@ export function AdminDashboard() {
               {/* Upload form */}
               <div className="bg-card border border-card-border rounded-xl p-6 mb-6">
                 <h2 className="font-semibold mb-4 flex items-center gap-2">
-                  <BookOpen className="h-4 w-4" /> Add Reference
+                  <BookOpen className="h-4 w-4" /> Add Article
                 </h2>
                 <form onSubmit={handleAddRef} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1884,7 +1884,7 @@ export function AdminDashboard() {
                   </div>
 
                   <div>
-                    <Label htmlFor="ref-json">Reference JSON File *</Label>
+                    <Label htmlFor="ref-json">Article JSON File *</Label>
                     <Input
                       id="ref-json"
                       type="file"
@@ -1929,13 +1929,13 @@ export function AdminDashboard() {
 
                   <div className="flex justify-end">
                     <Button type="submit" disabled={refSubmitting || !refParsed}>
-                      {refSubmitting ? "Publishing..." : "Publish Reference"}
+                      {refSubmitting ? "Publishing..." : "Publish Article"}
                     </Button>
                   </div>
                 </form>
               </div>
 
-              {/* References table */}
+              {/* Articles table */}
               <div className="bg-card border border-card-border rounded-xl overflow-hidden">
                 <table className="w-full text-sm">
                   <thead className="bg-muted text-muted-foreground">

@@ -212,7 +212,7 @@ export function Home() {
 
       {refTopics.length > 0 && (
         <section className="container mx-auto px-4 py-10 bg-muted/30 rounded-2xl mb-10">
-          <h2 className="font-serif text-2xl font-bold mb-6 text-center">Popular Reference Topics</h2>
+          <h2 className="font-serif text-2xl font-bold mb-6 text-center">Popular Articles</h2>
           <div className="grid md:grid-cols-3 gap-4">
             {refTopics.slice(0, 6).map((ref) => (
               <Link href={`/references/${ref.slug}`} key={ref.id}>
@@ -224,7 +224,7 @@ export function Home() {
             ))}
           </div>
           <div className="text-center mt-8">
-            <Link href="/references"><Button variant="outline">Browse All Topics</Button></Link>
+            <Link href="/references"><Button variant="outline">Browse All Articles</Button></Link>
           </div>
         </section>
       )}

@@ -97,7 +97,7 @@ export function Navbar() {
                 <Link href="/generate-mock" className="text-lg font-medium hover:text-primary transition-colors">Generate Mock</Link>
                 <Link href="/amazon-store" className="text-lg font-medium hover:text-primary transition-colors">Amazon Store</Link>
                 <Link href="/references" className="text-lg font-medium hover:text-primary transition-colors flex items-center gap-2">
-                  <BookOpen className="h-4 w-4" /> References
+                  <BookOpen className="h-4 w-4" /> Articles
                 </Link>
                 {isAuthenticated && (
                   <Link href="/purchase-history" className="text-lg font-medium hover:text-primary transition-colors">Purchase History</Link>
@@ -133,7 +133,7 @@ export function Navbar() {
               Generate Mock
             </Link>
             <Link href="/references" className="px-4 py-2 rounded-md border border-black bg-white text-black text-sm hover:shadow-[4px_4px_0px_0px_rgba(0,0,0)] transition duration-200 flex items-center gap-1.5">
-              <BookOpen className="h-4 w-4" /> References
+              <BookOpen className="h-4 w-4" /> Articles
             </Link>
             <div className="relative">
               <Button

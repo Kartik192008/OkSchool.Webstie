@@ -63,10 +63,10 @@ export function ReferenceArticle() {
   const heroImage = pages[0]?.image;
 
   useSEO({
-    title: article?.title ?? "References",
+    title: article?.title ?? "Articles",
     description:
       article?.description ||
-      `Reference article on ${article?.title ?? "this topic"} — clear, visual explanations with quick facts.`,
+      `Study article on ${article?.title ?? "this topic"} — clear, visual explanations with quick facts.`,
     path: article ? `/references/${article.slug}` : undefined,
     image: heroImage ?? undefined,
     type: "article",
@@ -89,7 +89,7 @@ export function ReferenceArticle() {
     return (
       <div className="container mx-auto px-4 py-20 text-center text-muted-foreground">
         <Loader2 className="h-8 w-8 animate-spin mx-auto mb-3" />
-        Loading reference...
+        Loading article...
       </div>
     );
   }
@@ -98,13 +98,13 @@ export function ReferenceArticle() {
     return (
       <div className="container mx-auto px-4 py-20 text-center">
         <BookOpen className="h-12 w-12 text-muted-foreground/40 mx-auto mb-4" />
-        <h1 className="font-serif text-2xl font-bold mb-2">Reference not found</h1>
+        <h1 className="font-serif text-2xl font-bold mb-2">Article not found</h1>
         <p className="text-muted-foreground mb-6">This topic doesn't exist or has been removed.</p>
         <Link
           href="/references"
           className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-black bg-white text-black text-sm hover:shadow-[4px_4px_0px_0px_rgba(0,0,0)] transition"
         >
-          <ArrowLeft className="h-4 w-4" /> Back to References
+          <ArrowLeft className="h-4 w-4" /> Back to Articles
         </Link>
       </div>
     );
@@ -116,7 +116,7 @@ export function ReferenceArticle() {
         href="/references"
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
       >
-        <ArrowLeft className="h-4 w-4" /> All References
+        <ArrowLeft className="h-4 w-4" /> All Articles
       </Link>
 
       {/* Article header */}
