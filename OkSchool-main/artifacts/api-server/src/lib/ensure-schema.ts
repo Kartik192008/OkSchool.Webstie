@@ -33,6 +33,7 @@ const ensureStatements = [
 
   `CREATE INDEX IF NOT EXISTS "documents_category_idx" ON "documents" USING btree ("category")`,
   `CREATE INDEX IF NOT EXISTS "documents_created_at_idx" ON "documents" USING btree ("created_at" DESC)`,
+  `ALTER TABLE "documents" ADD COLUMN IF NOT EXISTS "subcategory" text`,
 
   `CREATE INDEX IF NOT EXISTS "user_visits_user_id_idx" ON "user_visits" USING btree ("user_id","created_at")`,
 

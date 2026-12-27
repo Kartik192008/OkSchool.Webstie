@@ -103,7 +103,7 @@ export function AdminDashboard() {
   const [editMockQuestionImages, setEditMockQuestionImages] = useState<Record<number, string>>({});
 
   // Add Document form state
-  const [docForm, setDocForm] = useState({ title: "", description: "", category: "notes", price: "", thumbnailUrl: "" });
+  const [docForm, setDocForm] = useState({ title: "", description: "", category: "notes", subcategory: "", price: "", thumbnailUrl: "" });
   const [amazonForm, setAmazonForm] = useState({ title: "", description: "", affiliateUrl: "", imageUrl: "", price: "" });
   const [mockTestForm, setMockTestForm] = useState({ title: "", description: "", subject: "", section: "", subsection: "", duration: "30", correctMarks: "4", incorrectMarks: "-1", unattemptedMarks: "0", isFree: false });
   const [jsonFile, setJsonFile] = useState<File | null>(null);
@@ -516,6 +516,7 @@ export function AdminDashboard() {
         title: docForm.title,
         description: docForm.description,
         category: docForm.category,
+        subcategory: docForm.subcategory.trim() || null,
         fileType: "pdf",
         isFree: !wordFileUrl,
         price: wordFileUrl ? (parseInt(docForm.price, 10) || null) : null,
@@ -532,7 +533,7 @@ export function AdminDashboard() {
         onSuccess: () => {
           setUploadProgress(100);
           toast({ title: "Document added!" });
-          setDocForm({ title: "", description: "", category: "notes", price: "", thumbnailUrl: "" });
+          setDocForm({ title: "", description: "", category: "notes", subcategory: "", price: "", thumbnailUrl: "" });
           setDocFile(null);
           setDocWordFile(null);
           setDocThumbnail(null);
@@ -852,6 +853,7 @@ export function AdminDashboard() {
         title: editDocForm.title,
         description: editDocForm.description,
         category: editDocForm.category,
+        subcategory: (editDocForm as any).subcategory?.trim() || null,
         fileType: "pdf",
         isFree: !wordFileUrl,
         price: wordFileUrl ? (parseInt(editDocForm.price, 10) || null) : null,
@@ -1081,6 +1083,17 @@ export function AdminDashboard() {
                     </select>
                   </div>
                   <div>
+                    <Label htmlFor="doc-subcat">Subcategory (optional)</Label>
+                    <Input
+                      id="doc-subcat"
+                      placeholder="e.g. CBSE, ICSE, Class 12 Physics"
+                      value={docForm.subcategory}
+                      onChange={(e) => setDocForm((f) => ({ ...f, subcategory: e.target.value }))}
+                      className="mt-1"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">Shows as a tappable chip on the website. Leave empty to keep no subcategory.</p>
+                  </div>
+                  <div>
                     <Label htmlFor="doc-file">Upload PDF File *</Label>
                     <Input 
                       id="doc-file" 
@@ -1156,6 +1169,16 @@ export function AdminDashboard() {
                     <div>
                       <Label htmlFor="edit-doc-cat">Category</Label>
                       <Input id="edit-doc-cat" value={editDocForm.category} onChange={(e) => setEditDocForm({ ...editDocForm, category: e.target.value })} className="mt-1" />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-doc-subcat">Subcategory (optional)</Label>
+                      <Input
+                        id="edit-doc-subcat"
+                        placeholder="e.g. CBSE, ICSE, Class 12 Physics"
+                        value={(editDocForm as any).subcategory ?? ""}
+                        onChange={(e) => setEditDocForm({ ...editDocForm, subcategory: e.target.value })}
+                        className="mt-1"
+                      />
                     </div>
                     <div className="sm:col-span-2">
                       <div className="text-xs text-muted-foreground mb-2">Current PDF: {editDocForm.fileUrl ?? "none"}</div>

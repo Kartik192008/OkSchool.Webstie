@@ -26,6 +26,8 @@ export interface Document {
   wordFileUrl?: string | null;
   /** @nullable */
   thumbnailUrl?: string | null;
+  /** @nullable */
+  subcategory?: string | null;
   viewCount: number;
   pdfDownloads: number;
   wordDownloads: number;
@@ -37,6 +39,8 @@ export interface DocumentInput {
   title: string;
   description: string;
   category: string;
+  /** @nullable */
+  subcategory?: string | null;
   fileType: string;
   isFree: boolean;
   /** @nullable */
@@ -54,6 +58,8 @@ export interface DocumentPatch {
   title?: string;
   description?: string;
   category?: string;
+  /** @nullable */
+  subcategory?: string | null;
   fileType?: string;
   isFree?: boolean;
   /** @nullable */

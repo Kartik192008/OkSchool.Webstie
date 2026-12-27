@@ -7,6 +7,7 @@ export const documentsTable = pgTable("documents", {
   title: text("title").notNull(),
   description: text("description").notNull().default(""),
   category: text("category").notNull(),
+  subcategory: text("subcategory"),
   fileType: text("file_type").notNull().default("pdf"),
   isFree: boolean("is_free").notNull().default(true),
   price: integer("price"),

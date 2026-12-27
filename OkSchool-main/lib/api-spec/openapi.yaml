@@ -519,6 +519,9 @@ components:
         category:
           type: string
           description: "One of: notes, investigatory-projects, question-papers, free-book-pdfs, practical-files-class-12"
+        subcategory:
+          type: ["string", "null"]
+          description: "Optional subcategory within a category (e.g. an exam/board under question-papers)"
         fileType:
           type: string
           description: "pdf or word"
@@ -553,6 +556,8 @@ components:
           type: string
         category:
           type: string
+        subcategory:
+          type: ["string", "null"]
         fileType:
           type: string
         isFree:
@@ -576,6 +581,8 @@ components:
           type: string
         category:
           type: string
+        subcategory:
+          type: ["string", "null"]
         fileType:
           type: string
         isFree:

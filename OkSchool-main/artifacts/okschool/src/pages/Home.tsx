@@ -19,6 +19,7 @@ const CATEGORIES = [
 
 export function Home() {
   const [activeTab, setActiveTab] = useState("notes");
+  const [activeSub, setActiveSub] = useState<string | null>(null);
   const [searchVal, setSearchVal] = useState("");
   const [docs, setDocs] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -27,6 +28,13 @@ export function Home() {
 
   const [thumbnailBlobs, setThumbnailBlobs] = useState<Record<number, string>>({});
   const [refTopics, setRefTopics] = useState<ReferenceArticleSummary[]>([]);
+
+  // Subcategories present in the current category (unique, in first-seen order)
+  const subcategories = Array.from(
+    new Set(docs.map((d) => (d as any).subcategory).filter((s) => s != null && String(s).trim() !== ""))
+  ).map((s) => String(s).trim());
+
+  const visibleDocs = activeSub ? docs.filter((d) => String((d as any).subcategory ?? "").trim() === activeSub) : docs;
 
   useSEO({
     title: "",
@@ -52,6 +60,7 @@ export function Home() {
   useEffect(() => {
     fetchDocuments();
     listArticles().then(setRefTopics);
+    setActiveSub(null);
   }, [activeTab]);
 
   useEffect(() => {
@@ -140,6 +149,37 @@ export function Home() {
             ))}
           </div>
         </div>
+        {/* Subcategory chips — horizontally scrollable, one row per category */}
+        {subcategories.length > 0 && (
+          <div className="container mx-auto pt-2 pb-1 overflow-x-auto">
+            <div className="flex gap-2 whitespace-nowrap">
+              <button
+                onClick={() => setActiveSub(null)}
+                className={`px-3 py-1 rounded-full border text-xs transition ${
+                  activeSub === null
+                    ? "border-primary bg-primary text-primary-foreground font-medium"
+                    : "border-black bg-white text-black hover:shadow-[2px_2px_0px_0px_rgba(0,0,0)]"
+                }`}
+              >
+                All {CATEGORIES.find((c) => c.id === activeTab)?.label}
+              </button>
+              {subcategories.map((sub) => (
+                <button
+                  key={sub}
+                  onClick={() => setActiveSub(sub)}
+                  className={`px-3 py-1 rounded-full border text-xs transition ${
+                    activeSub === sub
+                      ? "border-primary bg-primary text-primary-foreground font-medium"
+                      : "border-black bg-white text-black hover:shadow-[2px_2px_0px_0px_rgba(0,0,0)]"
+                  }`}
+                  data-testid={`subcat-${sub}`}
+                >
+                  {sub}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Document grid */}
@@ -150,18 +190,23 @@ export function Home() {
               <div key={i} className="bg-card rounded-lg h-64 animate-pulse" />
             ))}
           </div>
-        ) : !docs || docs.length === 0 ? (
+        ) : !visibleDocs || visibleDocs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-center">
             <FileText className="h-14 w-14 text-muted-foreground/40 mb-4" />
             <h3 className="font-serif text-xl font-medium text-foreground mb-1">
-              No {CATEGORIES.find((c) => c.id === activeTab)?.label} yet
+              No {activeSub ? activeSub : CATEGORIES.find((c) => c.id === activeTab)?.label} documents yet
             </h3>
             <p className="text-muted-foreground text-sm">Documents will appear here once uploaded by the admin.</p>
+            {activeSub && (
+              <button onClick={() => setActiveSub(null)} className="mt-4 text-sm text-primary underline">
+                Show all {CATEGORIES.find((c) => c.id === activeTab)?.label}
+              </button>
+            )}
           </div>
         ) : (
           <div className="max-h-[70vh] overflow-y-auto pr-1">
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {docs.map((doc) => (
+              {visibleDocs.map((doc) => (
                 <Link href={documentUrl(doc.id, doc.title)} key={doc.id} data-testid={`card-document-${doc.id}`}>
                   <div className="group bg-card border border-card-border rounded-xl overflow-hidden hover:shadow-lg transition-all duration-200 cursor-pointer h-full">
                     <div className="relative bg-muted aspect-[3/4] flex items-center justify-center">
@@ -194,9 +239,16 @@ export function Home() {
                       </span>
                     </div>
                     <div className="p-3">
-                      <Badge variant="outline" className="text-[10px] mb-1 capitalize">
-                        {doc.category.replace(/-/g, " ")}
-                      </Badge>
+                      <div className="flex flex-wrap items-center gap-1 mb-1">
+                        <Badge variant="outline" className="text-[10px] capitalize">
+                          {doc.category.replace(/-/g, " ")}
+                        </Badge>
+                        {(doc as any).subcategory && (
+                          <Badge className="text-[10px] bg-primary/10 text-primary border-0">
+                            {(doc as any).subcategory}
+                          </Badge>
+                        )}
+                      </div>
                       <p className="text-sm font-medium text-foreground line-clamp-2 transition-colors">
                         {doc.title}
                       </p>
